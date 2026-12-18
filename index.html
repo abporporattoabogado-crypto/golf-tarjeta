@@ -15,19 +15,19 @@
 <style>
 :root{ /* Justiz Golf: superficies blancas sobre un gris verdoso muy claro, un solo verde vivo como acento, números grandes y redondos; una columna pensada para el pulgar */
   --papel:#f2f5f3; --hoja:#ffffff; --hundido:#ecf0ed; --elevado:#ffffff; --tinta:#0e1f17; --tinta2:#566860; --linea:#dde5df;
-  --verde:#0a7a4b; --sobre-verde:#ffffff; --verde-suave:#e0f2e8; --bajo:#1d63c4; --sobre:#bd3526; --sobre-suave:#fbe8e5;
+  --verde:#0a7a4b; --sobre-verde:#ffffff; --verde-suave:#e0f2e8; --bajo:#1d63c4; --sobre:#bd3526; --sobre-suave:#fbe8e5; --ambar:#a85a05; --ambar-suave:#fdeed6;
   --heroe1:#0a4f33; --heroe2:#0b7f4e; --sobre-heroe:#ffffff;
   --sombra:0 1px 2px rgba(14,31,23,.05),0 12px 28px -18px rgba(14,31,23,.3);
   --f-num:'Outfit','Segoe UI',Roboto,system-ui,sans-serif; --f-txt:'Figtree',system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;
 }
 @media (prefers-color-scheme: dark){:root:not([data-theme="light"]){color-scheme:dark;
   --papel:#0b1310; --hoja:#141d18; --hundido:#1c2721; --elevado:#2b3a32; --tinta:#eaf2ed; --tinta2:#9fb2a7; --linea:#26332c;
-  --verde:#45d093; --sobre-verde:#06140d; --verde-suave:#163226; --bajo:#82b8ff; --sobre:#ff8d7d; --sobre-suave:#3a1e1a;
+  --verde:#45d093; --sobre-verde:#06140d; --verde-suave:#163226; --bajo:#82b8ff; --sobre:#ff8d7d; --sobre-suave:#3a1e1a; --ambar:#f2b660; --ambar-suave:#3a2b12;
   --heroe1:#0f3a29; --heroe2:#136443; --sobre-heroe:#eaf2ed;
   --sombra:0 1px 2px rgba(0,0,0,.35),0 12px 28px -18px rgba(0,0,0,.8);}}
 :root[data-theme="dark"]{color-scheme:dark;
   --papel:#0b1310; --hoja:#141d18; --hundido:#1c2721; --elevado:#2b3a32; --tinta:#eaf2ed; --tinta2:#9fb2a7; --linea:#26332c;
-  --verde:#45d093; --sobre-verde:#06140d; --verde-suave:#163226; --bajo:#82b8ff; --sobre:#ff8d7d; --sobre-suave:#3a1e1a;
+  --verde:#45d093; --sobre-verde:#06140d; --verde-suave:#163226; --bajo:#82b8ff; --sobre:#ff8d7d; --sobre-suave:#3a1e1a; --ambar:#f2b660; --ambar-suave:#3a2b12;
   --heroe1:#0f3a29; --heroe2:#136443; --sobre-heroe:#eaf2ed;
   --sombra:0 1px 2px rgba(0,0,0,.35),0 12px 28px -18px rgba(0,0,0,.8);}
 *{box-sizing:border-box}
@@ -98,8 +98,16 @@ a.btn.sua{color:var(--tinta2)}
 .marcador.per b{color:var(--sobre)}
 .tira{display:grid;grid-template-columns:repeat(9,1fr);gap:5px}
 .tira button{border:0;background:var(--hundido);border-radius:10px;padding:0;height:36px;font:600 15px/1 var(--f-num);cursor:pointer;color:var(--tinta2)}
-.tira button.hecho{background:var(--verde-suave);color:var(--verde)}
-.tira button.actual{background:var(--tinta);color:var(--papel)}
+.tira button.hecho{background:var(--linea);color:var(--tinta);font-weight:700}
+.tira button.bajo{background:var(--verde-suave);color:var(--verde)}
+.tira button.bajo2{background:var(--verde);color:var(--sobre-verde)}
+.tira button.sobre{background:var(--ambar-suave);color:var(--ambar)}
+.tira button.sobre2{background:var(--sobre-suave);color:var(--sobre)}
+.tira button.actual{box-shadow:inset 0 0 0 2.5px var(--tinta);font-weight:700;color:var(--tinta)}
+.tira button.actual.bajo{color:var(--verde)}
+.tira button.actual.bajo2{color:var(--sobre-verde);box-shadow:inset 0 0 0 2.5px var(--tinta),inset 0 0 0 4px var(--hoja)}
+.tira button.actual.sobre{color:var(--ambar)}
+.tira button.actual.sobre2{color:var(--sobre)}
 .hoyo-cab{display:flex;align-items:flex-end;justify-content:space-between;gap:12px}
 .hoyo-num{font:700 58px/0.88 var(--f-num);letter-spacing:-.02em}
 .hoyo-num small{display:block;font:600 12px/1 var(--f-txt);letter-spacing:.08em;text-transform:uppercase;color:var(--tinta2);margin-bottom:8px}
@@ -151,10 +159,11 @@ table.tj{border-collapse:collapse;width:100%;font:500 16px/1 var(--f-num);font-v
 .tj tr.total td{background:var(--tinta);color:var(--papel);font-weight:700;border-bottom:0}
 .tj td.h{font-weight:700}
 .tj .g{display:inline-block;min-width:26px;height:26px;line-height:24px;border:1px solid transparent}
-.tj .g.bajo{border-color:var(--bajo);border-radius:50%;color:var(--bajo)}
-.tj .g.bajo2{border:3px double var(--bajo);border-radius:50%;color:var(--bajo);line-height:20px}
-.tj .g.sobre{border-color:var(--tinta2);border-radius:5px}
-.tj .g.sobre2{border:3px double var(--tinta2);border-radius:5px;line-height:20px}
+.tj .g.bajo{border-color:var(--verde);border-radius:50%;color:var(--verde);background:var(--verde-suave)}
+.tj .g.bajo2{border:3px double var(--verde);border-radius:50%;color:var(--sobre-verde);background:var(--verde) padding-box;line-height:20px}
+.tj .g.sobre{border-color:var(--ambar);border-radius:5px;color:var(--ambar);background:var(--ambar-suave)}
+.tj .g.lev{color:var(--sobre)}
+.tj .g.sobre2{border:3px double var(--sobre);border-radius:5px;color:var(--sobre);background:var(--sobre-suave) padding-box;line-height:20px}
 .tj .pt{font-style:normal;font-size:20px;line-height:.7;vertical-align:top;color:var(--verde);margin-left:1px}
 .tj td.mr.rg{color:var(--verde);font-weight:700}
 .tj td.mr.rp{color:var(--sobre);font-weight:700}
@@ -666,7 +675,7 @@ function htmlTarjeta(r, t){
   function pts(n){ return n ? '<i class="pt">' + (n > 1 ? '••' : '•') + '</i>' : ''; }
   function marcha(d){ return d > 0 ? '+' + d : d < 0 ? '−' + (-d) : '='; }
   function fila(x, k){ var g = x.golpes, y = m && m.hoyos[k];
-    var s = '<tr><td class="h">' + x.n + '</td><td>' + x.par + '</td><td>' + x.hcp + '</td><td><span class="g' + claseGolpe(g, x.par) + '">' + (g === 'x' ? '✕' : g == null ? '·' : g) + '</span>' + (md === 'match' ? pts(y.recYo) : '') + '</td>';
+    var s = '<tr><td class="h">' + x.n + '</td><td>' + x.par + '</td><td>' + x.hcp + '</td><td><span class="g' + (g === 'x' ? ' lev' : claseGolpe(g, x.par)) + '">' + (g === 'x' ? '✕' : g == null ? '·' : g) + '</span>' + (md === 'match' ? pts(y.recYo) : '') + '</td>';
     if (md === 'match') s += '<td>' + (y.rival == null ? '' : typeof y.rival === 'number' ? y.rival : 'c') + pts(y.recRival) + '</td><td class="mr' + (y.res ? ' r' + y.res : '') + '">' + (!y.res ? '' : y.cuenta ? marcha(y.dif) : '–') + '</td>';
     else { s += '<td>' + (x.recibe || '') + '</td><td>' + (x.neto == null ? '' : x.neto) + '</td>'; if (md === 'par') s += '<td class="mr' + (y.res ? ' r' + y.res : '') + '">' + (y.res === 'g' ? '+' : y.res === 'p' ? '−' : y.res === 'e' ? '0' : '') + '</td>'; }
     return s + '<td>' + (x.puntos == null ? '' : x.puntos) + '</td><td>' + (x.putts == null ? '' : x.putts) + '</td></tr>'; }
@@ -681,7 +690,7 @@ function htmlTarjeta(r, t){
     ' Rec.: golpes que recibe en el hoyo.' + (md === 'par' ? ' C. par: + hoyo ganado, 0 empatado, − perdido.' : '');
   return '<div class="tabla-caja"><table class="tj"><thead><tr><th>Hoyo</th><th>Par</th><th>Hcp</th>' + cab + '<th>Pts</th><th>Putts</th></tr></thead><tbody>' +
     t.hoyos.slice(0, 9).map(function(x, k){ return fila(x, k); }).join('') + sub('Ida', t.ida, 0, 9, 'sub') + t.hoyos.slice(9).map(function(x, k){ return fila(x, k + 9); }).join('') + sub('Vta', t.vuelta, 9, 18, 'sub') + sub('Total', t, 0, 18, 'total') +
-    '</tbody></table></div><p class="leyenda">Círculo: bajo el par. Cuadrado: sobre el par. Doble línea: dos o más golpes. ✕: levantó la pelota.' + ley + ' Putts: ya están incluidos en los golpes.</p>';
+    '</tbody></table></div><p class="leyenda">Círculo verde: bajo el par; lleno y con doble línea, eagle o mejor. Cuadrado naranja: bogey. Cuadrado rojo con doble línea: doble bogey o más. Sin color: par. ✕ roja: levantó la pelota.' + ley + ' Putts: ya están incluidos en los golpes.</p>';
 }
 function htmlHoyo(r, t){
   var i = r.hoyo, x = t.hoyos[i], g = x.golpes, chips = '';
@@ -714,7 +723,7 @@ function htmlHoyo(r, t){
     var yp = resumenContraPar(r).hoyos[i];
     if (yp.res) mres = '<p class="mres ' + yp.res + '">Contra el par: ' + { g:'hoyo ganado', e:'hoyo empatado', p:'hoyo perdido' }[yp.res] + '</p>';
   }
-  var tira = t.hoyos.map(function(y, k){ return '<button type="button" data-acc="hoyo" data-i="' + k + '" class="' + (y.golpes != null || (md === 'match' && mm.hoyos[k].rival != null) ? 'hecho' : '') + (k === i ? ' actual' : '') + '" aria-label="Hoyo ' + (k + 1) + '">' + (k + 1) + '</button>'; }).join('');
+  var tira = t.hoyos.map(function(y, k){ return '<button type="button" data-acc="hoyo" data-i="' + k + '" class="' + (y.golpes != null || (md === 'match' && mm.hoyos[k].rival != null) ? 'hecho' : '') + (y.golpes === 'x' ? ' sobre2' : claseGolpe(y.golpes, y.par)) + (k === i ? ' actual' : '') + '" aria-label="Hoyo ' + (k + 1) + (y.golpes === 'x' ? ', levantó la pelota' : typeof y.golpes === 'number' ? ', ' + y.golpes + ' golpes, ' + (y.golpes === y.par ? 'par' : signo(y.golpes - y.par)) : '') + '">' + (k + 1) + '</button>'; }).join('');
   var c = canchaExacta(r.canchaId), extra = '', bot = '', guia = guiaHoyo(r.canchaId, i);
   if (guia) extra += '<p class="guia"><span>Según ' + h(guia.fuente) + '</span>' + h(guia.textos[i]) + '</p>';
   if (c){
@@ -759,13 +768,13 @@ function vistaHistorial(){
 
 /* ---------- Vista: más ----------
    Manual de uso, copia de seguridad y versión. El manual nombra los botones tal como se ven en la app. */
-var APP_V = '10 · 18/12/2026';
+var APP_V = '11 · 18/12/2026';
 var MANUAL = [
   { t:'Empezar una ronda', pasos:['Toque «Ronda».', 'Elija la cancha. Si tiene varios tees, elija el «Tee de salida».', 'Escriba su índice (HI). La app lo recuerda para la próxima vez.', 'Elija el porcentaje del hándicap. Si no sabe cuál va, deje 100 %.', 'Elija la modalidad y toque «Empezar ronda».'],
     nota:'El número grande es su hándicap de juego para esa cancha y ese tee.' },
   { t:'Anotar un hoyo', pasos:['Toque la cantidad de golpes que hizo. Si hizo más de los que se ven, toque «+1» hasta llegar.', 'Si levantó la pelota, toque «Levanté».', 'Toque cuántos putts hizo. Los putts ya están dentro de los golpes: no se suman.', 'Toque «Siguiente» para pasar al otro hoyo. También puede tocar el número de cualquier hoyo en la fila de arriba.'],
     nota:'«Borrar» limpia lo cargado en ese hoyo. Todo se guarda solo, no hace falta ningún botón de guardar.' },
-  { t:'Ver cómo va la ronda', puntos:['Arriba, toque «Tarjeta» para ver los 18 hoyos juntos y «Hoyo por hoyo» para volver.', 'Debajo hay cuatro números: golpes, sobre par, neto y puntos Stableford.', 'En la tarjeta, un círculo es bajo el par y un cuadrado es sobre el par.', 'Si anota los putts, la app cuenta cuántos lleva, los tres putts y los greens en regulación.'] },
+  { t:'Ver cómo va la ronda', puntos:['Arriba, toque «Tarjeta» para ver los 18 hoyos juntos y «Hoyo por hoyo» para volver.', 'Debajo hay cuatro números: golpes, sobre par, neto y puntos Stableford.', 'En la tarjeta y en la fila de hoyos de arriba, el verde es bajo el par, el naranja es un golpe sobre el par y el rojo es dos o más. El par va sin color.', 'En la tarjeta, además, lo que está bajo el par lleva un círculo y lo que está sobre el par, un cuadrado.', 'Si anota los putts, la app cuenta cuántos lleva, los tres putts y los greens en regulación.'] },
   { t:'Jugar un match contra un rival', pasos:['En «Nueva ronda», elija la modalidad «Match play contra un rival».', 'Escriba el nombre del rival y su hándicap de juego. Si solo sabe su índice, cambie «Dato del rival» a «Índice (HI)».', 'La app le dice quién da golpes y en qué hoyos.', 'En cada hoyo anote sus golpes y los del rival. Si el hoyo se concedió, toque «Gané», «Empaté» o «Perdí».'],
     nota:'Arriba ve cómo va el partido. Si levanta la pelota, pierde el hoyo. Cuando el partido ya está definido, los hoyos que siga jugando no cuentan para el match, pero sí para su tarjeta. Con la ronda empezada no se puede cambiar la modalidad ni el rival.' },
   { t:'Jugar contra el par', puntos:['En «Nueva ronda», elija la modalidad «Contra el par». No hace falta rival.', 'En cada hoyo la app compara su neto con el par: con menos gana el hoyo, con igual lo empata y con más lo pierde.', 'Arriba ve la cuenta: hoyos ganados menos hoyos perdidos.'] },
