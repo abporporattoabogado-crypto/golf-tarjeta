@@ -354,6 +354,7 @@ function validarCancha(c){
         if (!(o.slope >= 55 && o.slope <= 155)) e.push(eti + 'el slope debe estar entre 55 y 155.');
         if (!(o.calificacion >= 50 && o.calificacion <= 85)) e.push(eti + 'la calificación debe estar entre 50 y 85.');
         if (!Array.isArray(o.yardas) || o.yardas.length !== 18) e.push(eti + 'debe tener las yardas de los 18 hoyos.');
+        if (o.par != null && !(Array.isArray(o.par) && o.par.length === 18 && o.par.every(function(p){ return p >= 3 && p <= 6 && Math.floor(p) === p; }))) e.push(eti + 'el par de cada hoyo debe ser 3, 4, 5 o 6.');
       }); }
   }
   if (!c.par || c.par.length !== 18 || !c.hcp || c.hcp.length !== 18) { e.push('La cancha debe tener 18 hoyos.'); return e; }
@@ -368,27 +369,51 @@ function validarCancha(c){
   return e;
 }
 
-/* Datos de la app Matriculados de la Asociación Argentina de Golf, tee Blanco, tomados el 17/12/2026; tee Azul de La Cumbre, el 18/12/2026. */
+/* Datos de la app Matriculados de la Asociación Argentina de Golf, tee Blanco, tomados el 17/12/2026; los demás tees, el 18/12/2026.
+   Cada tee de otrosTees lleva v, la versión de datos en que entró, y par solo si su par no es el de la cancha. */
 var CANCHAS_AAG = [
   { id:'villa-allende', nombre:'Córdoba Golf Club (Villa Allende)', tee:'Blanco', slope:123, calificacion:69.4,
     par:[4,5,4,3,4,4,4,3,4, 3,4,5,4,3,5,5,4,4], hcp:[17,7,1,9,3,5,15,13,11, 16,2,4,10,14,6,8,12,18],
-    yardas:[348,491,373,149,359,392,305,153,340, 141,353,450,362,166,417,527,381,346] },
+    yardas:[348,491,373,149,359,392,305,153,340, 141,353,450,362,166,417,527,381,346],
+    otrosTees:[
+      { tee:'Azul', v:3, slope:126, calificacion:71.4, yardas:[358,513,408,179,373,404,322,170,361, 155,425,475,378,184,457,543,426,372] },
+      { tee:'Negro', v:3, slope:128, calificacion:73.3, yardas:[372,551,439,200,383,422,337,200,380, 155,441,494,395,210,492,588,438,386] },
+      { tee:'Amarillo', v:3, slope:114, calificacion:67.3, yardas:[332,448,354,149,310,360,305,153,274, 141,322,427,347,166,386,467,336,346] },
+      { tee:'Rojo Caballeros', v:3, slope:115, calificacion:66.4, yardas:[332,448,354,139,310,360,292,136,274, 124,322,427,347,152,386,467,336,322] } ] },
   { id:'valle-del-golf', nombre:'Valle del Golf', tee:'Blanco', slope:129, calificacion:69.4,
     par:[5,4,3,4,4,4,5,3,4, 4,3,5,3,4,4,5,4,4], hcp:[17,5,7,3,11,9,1,13,15, 6,8,16,10,18,4,2,14,12],
-    yardas:[439,362,162,387,360,359,526,158,323, 318,150,490,149,269,386,498,353,372] },
+    yardas:[439,362,162,387,360,359,526,158,323, 318,150,490,149,269,386,498,353,372],
+    otrosTees:[
+      { tee:'Azul', v:3, slope:131, calificacion:71.7, yardas:[501,402,193,429,383,389,572,170,347, 371,160,508,160,279,398,525,368,383] },
+      { tee:'Negro', v:3, slope:135, calificacion:74.0, yardas:[521,432,203,442,412,402,589,180,370, 426,167,523,175,303,433,538,393,417] },
+      { tee:'Dorado', v:3, slope:128, calificacion:75.8, yardas:[551,481,231,464,422,413,639,203,383, 436,184,548,203,316,466,562,403,425] },
+      { tee:'Rojo Caballeros', v:3, slope:108, calificacion:64.6, yardas:[398,331,150,328,286,302,469,112,266, 271,104,434,120,197,344,441,320,299] } ] },
   { id:'ascochinga', nombre:'Ascochinga (C. F. Aérea)', tee:'Blanco', slope:129, calificacion:70.4,
     par:[4,3,4,4,3,5,4,4,4, 4,5,4,4,3,4,3,5,4], hcp:[3,9,7,1,15,17,5,13,11, 4,6,10,2,18,14,12,16,8],
-    yardas:[378,155,378,404,148,487,327,364,379, 379,548,324,427,152,334,137,518,309] },
+    yardas:[378,155,378,404,148,487,327,364,379, 379,548,324,427,152,334,137,518,309],
+    otrosTees:[
+      { tee:'Azul', v:3, slope:128, calificacion:72.6, yardas:[390,162,392,443,193,500,377,380,402, 409,620,364,457,174,351,147,550,340] } ] },
   { id:'la-cumbre', nombre:'La Cumbre Golf Club', tee:'Blanco', slope:113, calificacion:67.0, enlaceHoyo:'https://lacumbregolf.com/golf/el-campo/hoyo-{n}/',
     par:[4,3,4,4,3,5,3,4,5, 3,4,3,5,4,4,3,4,5], hcp:[1,17,3,7,15,5,9,13,11, 16,8,18,2,14,4,10,6,12],
     yardas:[412,179,405,347,160,544,160,323,452, 143,385,66,493,242,398,143,370,473],
-    otrosTees:[{ tee:'Azul', slope:114, calificacion:68.3, yardas:[440,186,416,375,171,585,185,329,460, 143,415,66,510,251,436,156,400,483] }] },
+    otrosTees:[
+      { tee:'Azul', v:2, slope:114, calificacion:68.3, yardas:[440,186,416,375,171,585,185,329,460, 143,415,66,510,251,436,156,400,483] },
+      { tee:'Rojo Caballeros', v:3, slope:110, calificacion:64.3, yardas:[405,164,384,345,153,534,148,277,426, 128,343,66,447,234,310,134,322,421] } ] },
   { id:'alta-gracia', nombre:'Alta Gracia Golf Club', tee:'Blanco', slope:129, calificacion:71.6,
     par:[4,4,3,4,4,5,3,4,5, 4,5,3,4,4,4,3,5,4], hcp:[17,9,7,3,15,13,5,1,11, 18,10,4,12,16,2,14,8,6],
-    yardas:[325,375,197,410,352,470,175,450,470, 312,557,180,341,380,430,166,544,393] },
+    yardas:[325,375,197,410,352,470,175,450,470, 312,557,180,341,380,430,166,544,393],
+    otrosTees:[
+      { tee:'Negro', v:3, slope:131, calificacion:73.6, yardas:[341,382,205,420,367,487,188,462,490, 352,572,202,356,400,476,192,557,417] },
+      { tee:'Amarillo', v:3, slope:128, calificacion:69.9, yardas:[318,369,190,370,350,430,168,420,410, 308,534,158,330,370,420,160,512,380] },
+      { tee:'Rojo Caballeros', v:3, slope:120, calificacion:67.7, par:[4,4,3,4,4,5,3,4,4, 4,5,3,4,4,4,3,5,4], yardas:[313,366,182,357,350,392,166,408,380, 300,486,150,328,326,356,128,452,360] } ] },
   { id:'potrerillo', nombre:'El Potrerillo de Larreta', tee:'Blanco', slope:120, calificacion:68.6,
     par:[4,5,3,5,3,4,3,5,4, 4,4,4,5,3,4,3,5,4], hcp:[11,13,17,1,7,3,15,5,9, 2,6,18,14,10,4,12,8,16],
-    yardas:[403,410,151,500,172,355,99,477,368, 406,386,244,475,128,385,145,575,376] }
+    yardas:[403,410,151,500,172,355,99,477,368, 406,386,244,475,128,385,145,575,376],
+    otrosTees:[
+      { tee:'Azul', v:3, slope:124, calificacion:70.7, yardas:[424,430,154,530,180,389,119,505,404, 421,410,298,495,147,404,199,612,404] },
+      { tee:'Negro', v:3, slope:130, calificacion:74.5, yardas:[437,483,168,587,213,416,141,566,450, 443,454,338,519,195,453,228,649,425] },
+      { tee:'Amarillo', v:3, slope:121, calificacion:66.8, yardas:[371,399,144,494,156,313,74,455,365, 376,358,225,456,108,385,117,570,376] },
+      { tee:'Rojo Caballeros', v:3, slope:103, calificacion:64.6, yardas:[345,382,124,482,108,307,70,407,345, 347,321,205,429,99,295,111,530,305] } ] }
 ];
 /* </logica> */
 </script>
@@ -408,15 +433,15 @@ function cancha(id){ for (var i = 0; i < S.canchas.length; i++) if (S.canchas[i]
 function parTotal(c){ return suma(c.par, 0, 18); }
 /* Tees: el principal está en la cancha (tee, slope, calificacion, yardas) y los demás en otrosTees.
    El par y el hándicap de cada hoyo son de la cancha y valen para todos los tees. */
-var DATOS_V = 2;
-function teesDe(c){ return [{ tee:c.tee, slope:c.slope, calificacion:c.calificacion, yardas:c.yardas }].concat(Array.isArray(c.otrosTees) ? c.otrosTees : []); }
+var DATOS_V = 3;
+function teesDe(c){ return [{ tee:c.tee, slope:c.slope, calificacion:c.calificacion, yardas:c.yardas, par:c.par }].concat((Array.isArray(c.otrosTees) ? c.otrosTees : []).map(function(o){ return { tee:o.tee, slope:o.slope, calificacion:o.calificacion, yardas:o.yardas, par:Array.isArray(o.par) && o.par.length === 18 ? o.par : c.par }; })); }
 function teeElegido(c){ var ts = teesDe(c), n = S.teeSel ? S.teeSel[c.id] : null; for (var i = 0; i < ts.length; i++) if (ts[i].tee === n) return ts[i]; return ts[0]; }
 /* La cancha tal como se va a jugar: con el slope, la calificación y las yardas del tee elegido. */
-function canchaJuego(){ var c = cancha(S.canchaSel), t = teeElegido(c); return { id:c.id, nombre:c.nombre, tee:t.tee, slope:t.slope, calificacion:t.calificacion, yardas:t.yardas, par:c.par, hcp:c.hcp }; }
+function canchaJuego(){ var c = cancha(S.canchaSel), t = teeElegido(c); return { id:c.id, nombre:c.nombre, tee:t.tee, slope:t.slope, calificacion:t.calificacion, yardas:t.yardas, par:t.par, hcp:c.hcp }; }
 /* Suma a las canchas de la AAG ya guardadas en el teléfono los tees nuevos que trae la app. Se hace una vez por versión de datos. */
-function sumarTeesAAG(){
+function sumarTeesAAG(desde){
   CANCHAS_AAG.forEach(function(d){ var c = canchaExacta(d.id); if (!c || !d.otrosTees) return;
-    d.otrosTees.forEach(function(o){ if (!teesDe(c).some(function(x){ return String(x.tee).trim().toLowerCase() === o.tee.toLowerCase(); })) c.otrosTees.push(copia(o)); }); });
+    d.otrosTees.forEach(function(o){ if (o.v > desde && !teesDe(c).some(function(x){ return String(x.tee).trim().toLowerCase() === o.tee.toLowerCase(); })) c.otrosTees.push(copia(o)); }); });
 }
 function canchaExacta(id){ for (var i = 0; i < S.canchas.length; i++) if (S.canchas[i].id === id) return S.canchas[i]; return null; }
 /* Notas propias del jugador, una por hoyo. Se guardan con la cancha, solo en este teléfono. */
@@ -440,11 +465,12 @@ function normalizar(){
   if (S.ronda && (!Array.isArray(S.ronda.putts) || S.ronda.putts.length !== 18)){ S.ronda.putts = []; for (var k = 0; k < 18; k++) S.ronda.putts.push(null); }
   if (!S.teeSel || typeof S.teeSel !== 'object' || Array.isArray(S.teeSel)) S.teeSel = {};
   S.canchas.forEach(function(c){
-    c.otrosTees = (Array.isArray(c.otrosTees) ? c.otrosTees : []).filter(function(o){ return o && typeof o === 'object' && Array.isArray(o.yardas) && o.yardas.length === 18; }).slice(0, 5);
+    c.otrosTees = (Array.isArray(c.otrosTees) ? c.otrosTees : []).filter(function(o){ return o && typeof o === 'object' && Array.isArray(o.yardas) && o.yardas.length === 18; }).slice(0, 6);
+    c.otrosTees.forEach(function(o){ if (o.par != null && !(Array.isArray(o.par) && o.par.length === 18)) delete o.par; });
     var n = notasDe(c); for (var i = 0; i < 18; i++) n[i] = typeof n[i] === 'string' ? n[i].slice(0, 300) : '';
     if (c.enlaceHoyo === undefined) CANCHAS_AAG.forEach(function(d){ if (d.id === c.id && d.enlaceHoyo) c.enlaceHoyo = d.enlaceHoyo; });
   });
-  if (!(S.datos >= DATOS_V)){ sumarTeesAAG(); S.datos = DATOS_V; }
+  if (!(S.datos >= DATOS_V)){ sumarTeesAAG(typeof S.datos === 'number' ? S.datos : 0); S.datos = DATOS_V; }
 }
 
 /* ---------- Formato ---------- */
@@ -591,7 +617,7 @@ function vistaNueva(){
   var pcts = [[100,'100 %'],[95,'95 %'],[85,'85 %'],[37.5,'3/8']].map(function(p){ return '<option value="' + p[0] + '"' + (S.pct === p[0] ? ' selected' : '') + '>' + p[1] + '</option>'; }).join('');
   var malo = S.indice != null && isNaN(S.indice);
   var cSel = cancha(S.canchaSel), tees = teesDe(cSel), teeAct = teeElegido(cSel).tee;
-  var selTee = tees.length < 2 ? '' : '<div class="campo"><label for="sel-tee">Tee de salida</label><select id="sel-tee">' + tees.map(function(x){ return '<option value="' + h(x.tee) + '"' + (x.tee === teeAct ? ' selected' : '') + '>' + h(x.tee) + ' · ' + miles(suma(x.yardas, 0, 18)) + ' yardas</option>'; }).join('') + '</select></div>';
+  var selTee = tees.length < 2 ? '' : '<div class="campo"><label for="sel-tee">Tee de salida</label><select id="sel-tee">' + tees.slice().sort(function(a, b){ return suma(b.yardas, 0, 18) - suma(a.yardas, 0, 18); }).map(function(x){ return '<option value="' + h(x.tee) + '"' + (x.tee === teeAct ? ' selected' : '') + '>' + h(x.tee) + ' · ' + miles(suma(x.yardas, 0, 18)) + ' yardas' + (suma(x.par, 0, 18) !== parTotal(cSel) ? ' · par ' + suma(x.par, 0, 18) : '') + '</option>'; }).join('') + '</select></div>';
   var mods = MODALIDADES.map(function(m){ return '<option value="' + m[0] + '"' + (S.modalidad === m[0] ? ' selected' : '') + '>' + m[1] + '</option>'; }).join('');
   var esIndice = S.rival.tipo === 'indice', hr = S.modalidad === 'match' ? leerRival(canchaJuego()) : null, rivalMal = hr != null && isNaN(hr);
   var rival = S.modalidad !== 'match' ? '' :
@@ -727,20 +753,21 @@ function vistaCanchas(){
   if (ui.editar){
     var b = ui.borrador, filas = '';
     var ot = b.otrosTees || (b.otrosTees = []), thTees = '', edTees = '';
-    for (var i = 0; i < 18; i++) filas += (i === 9 ? '<tr class="sub"><td colspan="' + (4 + ot.length) + '">Vuelta</td></tr>' : '') + '<tr><td class="h">' + (i + 1) + '</td><td><input id="ed-par-' + i + '" inputmode="numeric" value="' + h(b.par[i]) + '" aria-label="Par del hoyo ' + (i + 1) + '"></td><td><input id="ed-hcp-' + i + '" inputmode="numeric" value="' + h(b.hcp[i]) + '" aria-label="Hándicap del hoyo ' + (i + 1) + '"></td><td><input id="ed-yd-' + i + '" inputmode="numeric" value="' + h(b.yardas[i]) + '" aria-label="Yardas del hoyo ' + (i + 1) + ', tee ' + h(b.tee) + '"></td>' +
-      ot.map(function(o, j){ return '<td><input id="ed-ot-yd-' + j + '-' + i + '" inputmode="numeric" value="' + h(o.yardas[i]) + '" aria-label="Yardas del hoyo ' + (i + 1) + ', tee ' + h(o.tee) + '"></td>'; }).join('') + '</tr>';
+    for (var i = 0; i < 18; i++) filas += (i === 9 ? '<tr class="sub"><td colspan="' + (4 + ot.length + ot.filter(function(o){ return o.par; }).length) + '">Vuelta</td></tr>' : '') + '<tr><td class="h">' + (i + 1) + '</td><td><input id="ed-par-' + i + '" inputmode="numeric" value="' + h(b.par[i]) + '" aria-label="Par del hoyo ' + (i + 1) + '"></td><td><input id="ed-hcp-' + i + '" inputmode="numeric" value="' + h(b.hcp[i]) + '" aria-label="Hándicap del hoyo ' + (i + 1) + '"></td><td><input id="ed-yd-' + i + '" inputmode="numeric" value="' + h(b.yardas[i]) + '" aria-label="Yardas del hoyo ' + (i + 1) + ', tee ' + h(b.tee) + '"></td>' +
+      ot.map(function(o, j){ return (o.par ? '<td><input id="ed-ot-par-' + j + '-' + i + '" inputmode="numeric" value="' + h(o.par[i]) + '" aria-label="Par del hoyo ' + (i + 1) + ', tee ' + h(o.tee) + '"></td>' : '') + '<td><input id="ed-ot-yd-' + j + '-' + i + '" inputmode="numeric" value="' + h(o.yardas[i]) + '" aria-label="Yardas del hoyo ' + (i + 1) + ', tee ' + h(o.tee) + '"></td>'; }).join('') + '</tr>';
     ot.forEach(function(o, j){
-      thTees += '<th>Yd. ' + h(String(o.tee).slice(0, 8) || 'tee ' + (j + 2)) + '</th>';
+      var corto = h(String(o.tee).slice(0, 8) || 'tee ' + (j + 2));
+      thTees += (o.par ? '<th>Par ' + corto + '</th>' : '') + '<th>Yd. ' + corto + '</th>';
       edTees += '<div class="fila tres"><div class="campo"><label for="ed-ot-tee-' + j + '">Otro tee</label><input id="ed-ot-tee-' + j + '" maxlength="16" value="' + h(o.tee) + '"></div><div class="campo"><label for="ed-ot-slope-' + j + '">Slope</label><input id="ed-ot-slope-' + j + '" inputmode="numeric" value="' + h(o.slope) + '"></div><div class="campo"><label for="ed-ot-cal-' + j + '">Calificación</label><input id="ed-ot-cal-' + j + '" inputmode="decimal" value="' + h(String(o.calificacion).replace('.', ',')) + '"></div></div>' +
-        '<button type="button" class="lnk" data-acc="quitar-tee" data-j="' + j + '">Quitar el tee ' + h(o.tee || 'n.º ' + (j + 2)) + '</button>';
+        '<div class="fila"><button type="button" class="lnk" data-acc="par-tee" data-j="' + j + '">' + (o.par ? 'Usar el par de la cancha' : 'Este tee tiene otro par') + '</button><button type="button" class="lnk" data-acc="quitar-tee" data-j="' + j + '">Quitar el tee ' + h(o.tee || 'n.º ' + (j + 2)) + '</button></div>';
     });
-    edTees += ot.length < 5 ? '<button type="button" class="btn ch sua" data-acc="agregar-tee">Agregar otro tee</button>' : '';
+    edTees += ot.length < 6 ? '<button type="button" class="btn ch sua" data-acc="agregar-tee">Agregar otro tee</button>' : '';
     var original = CANCHAS_AAG.some(function(c){ return c.id === b.id; }), notasEd = '';
     for (var k = 0; k < 18; k++){ var u = enlaceHoyo(b, k + 1); notasEd += '<div class="campo"><label for="ed-nota-' + k + '">Hoyo ' + (k + 1) + (u ? ' · <a href="' + h(u) + '" target="_blank" rel="noopener">video del club ↗</a>' : '') + '</label><input id="ed-nota-' + k + '" maxlength="300" value="' + h(notasDe(b)[k]) + '"></div>'; }
     return '<section class="panel"><h2>' + (ui.editar === 'nueva' ? 'Agregar cancha' : 'Editar cancha') + '</h2>' +
       '<div class="campo"><label for="ed-nombre">Nombre</label><input id="ed-nombre" value="' + h(b.nombre) + '"></div>' +
       '<div class="fila tres"><div class="campo"><label for="ed-tee">Tee</label><input id="ed-tee" value="' + h(b.tee) + '"></div><div class="campo"><label for="ed-slope">Slope</label><input id="ed-slope" inputmode="numeric" value="' + h(b.slope) + '"></div><div class="campo"><label for="ed-cal">Calificación</label><input id="ed-cal" inputmode="decimal" value="' + h(String(b.calificacion).replace('.', ',')) + '"></div></div>' + edTees +
-      '<p class="nota">El par y el hándicap de cada hoyo valen para todos los tees. Cada tee tiene su slope, su calificación y sus yardas.</p>' +
+      '<p class="nota">El hándicap de cada hoyo vale para todos los tees, y el par también, salvo en el tee que tenga par propio. Cada tee tiene su slope, su calificación y sus yardas.</p>' +
       '<div class="tabla-caja"><table class="tj"><thead><tr><th>Hoyo</th><th>Par</th><th>Hcp</th><th>' + (ot.length ? 'Yd. ' + h(String(b.tee).slice(0, 8)) : 'Yardas') + '</th>' + thTees + '</tr></thead><tbody>' + filas + '</tbody></table></div>' +
       htmlImagenes(b) +
       '<h2>Notas por hoyo</h2><p class="nota">Son suyas y quedan solo en este teléfono. Durante la ronda aparecen en cada hoyo.</p>' + notasEd +
@@ -760,7 +787,7 @@ function leerBorrador(){
   (b.otrosTees || []).forEach(function(o, j){
     if (!document.getElementById('ed-ot-tee-' + j)) return;
     o.tee = document.getElementById('ed-ot-tee-' + j).value.trim().slice(0, 16); o.slope = n('ed-ot-slope-' + j); o.calificacion = n('ed-ot-cal-' + j);
-    for (var i = 0; i < 18; i++){ var y = n('ed-ot-yd-' + j + '-' + i); o.yardas[i] = isFinite(y) && y >= 0 ? Math.round(y) : 0; }
+    for (var i = 0; i < 18; i++){ var y = n('ed-ot-yd-' + j + '-' + i); o.yardas[i] = isFinite(y) && y >= 0 ? Math.round(y) : 0; if (o.par && document.getElementById('ed-ot-par-' + j + '-' + i)) o.par[i] = n('ed-ot-par-' + j + '-' + i); }
   });
 }
 
@@ -927,7 +954,8 @@ var ACC = {
   editar: function(b){ ui.editar = b.dataset.id; ui.borrador = copia(cancha(b.dataset.id)); notasDe(ui.borrador); ui.errores = []; pintar(); document.getElementById('vista').scrollTop = 0; },
   'nueva-cancha': function(){ var p = [], hc = [], y = [], nn = []; for (var i = 0; i < 18; i++){ p.push(4); hc.push(''); y.push(''); nn.push(''); } ui.editar = 'nueva'; ui.borrador = { id:'c' + Date.now(), nombre:'', tee:'Blanco', slope:113, calificacion:70, par:p, hcp:hc, yardas:y, notas:nn, enlaceHoyo:'', otrosTees:[] }; ui.errores = []; pintar(); document.getElementById('vista').scrollTop = 0; },
   'cancelar-edicion': function(){ ui.editar = null; pintar(); },
-  'agregar-tee': function(){ leerBorrador(); var b = ui.borrador, y = []; for (var i = 0; i < 18; i++) y.push(''); if (b.otrosTees.length >= 5) return; b.otrosTees.push({ tee:'', slope:b.slope, calificacion:b.calificacion, yardas:y }); ui.errores = []; pintar(); var e = document.getElementById('ed-ot-tee-' + (b.otrosTees.length - 1)); if (e) e.focus(); },
+  'agregar-tee': function(){ leerBorrador(); var b = ui.borrador, y = []; for (var i = 0; i < 18; i++) y.push(''); if (b.otrosTees.length >= 6) return; b.otrosTees.push({ tee:'', slope:b.slope, calificacion:b.calificacion, yardas:y }); ui.errores = []; pintar(); var e = document.getElementById('ed-ot-tee-' + (b.otrosTees.length - 1)); if (e) e.focus(); },
+  'par-tee': function(b){ leerBorrador(); var o = ui.borrador.otrosTees[Number(b.dataset.j)]; if (!o) return; if (o.par) delete o.par; else o.par = ui.borrador.par.slice(); ui.errores = []; pintar(); },
   'quitar-tee': function(b){ leerBorrador(); ui.borrador.otrosTees.splice(Number(b.dataset.j), 1); ui.errores = []; pintar(); },
   'guardar-cancha': function(){
     leerBorrador(); ui.errores = validarCancha(ui.borrador); if (ui.errores.length) return pintar();

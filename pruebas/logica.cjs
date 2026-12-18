@@ -95,4 +95,20 @@ const conTees = t => L.validarCancha(Object.assign({}, lc, { otrosTees: t }));
 ok('otro tee sin nombre, repetido o igual al principal: error', conTees([{ tee: '', slope: 114, calificacion: 68.3, yardas: az.yardas }]).length === 1 && conTees([az, Object.assign({}, az, { tee: 'azul' })]).length === 1 && conTees([Object.assign({}, az, { tee: 'BLANCO' })]).length === 1);
 ok('otro tee con slope o calificacion fuera de rango, o sin las 18 yardas: error', conTees([Object.assign({}, az, { slope: 200 })]).length === 1 && conTees([Object.assign({}, az, { calificacion: 20 })]).length === 1 && conTees([Object.assign({}, az, { yardas: [1, 2] })]).length === 1);
 ok('cancha vieja sin lista de tees sigue siendo valida', L.validarCancha(Object.assign({}, lc, { otrosTees: undefined })).length === 0);
+/* Todos los tees cargados: yardas de ida, vuelta y total según la app Matriculados de la AAG (18/12/2026). */
+const TOT = { 'la-cumbre': { 'Azul': [3147, 2860], 'Rojo Caballeros': [2836, 2405] }, 'ascochinga': { 'Azul': [3239, 3412] },
+  'valle-del-golf': { 'Azul': [3386, 3152], 'Negro': [3551, 3375], 'Dorado': [3787, 3543], 'Rojo Caballeros': [2642, 2530] },
+  'villa-allende': { 'Azul': [3088, 3415], 'Negro': [3284, 3599], 'Amarillo': [2685, 2938], 'Rojo Caballeros': [2645, 2883] },
+  'alta-gracia': { 'Negro': [3342, 3524], 'Amarillo': [3025, 3172], 'Rojo Caballeros': [2914, 2886] },
+  'potrerillo': { 'Azul': [3135, 3390], 'Negro': [3461, 3704], 'Amarillo': [2771, 2971], 'Rojo Caballeros': [2570, 2642] } };
+let nTees = 0;
+for (const x of L.CANCHAS_AAG){
+  const esp = TOT[x.id] || {};
+  ok('tees de ' + x.id + ': ' + Object.keys(esp).join(', '), (x.otrosTees || []).length === Object.keys(esp).length && (x.otrosTees || []).every(o => { nTees++; const t = esp[o.tee]; return t && suma(o.yardas.slice(0, 9)) === t[0] && suma(o.yardas.slice(9)) === t[1] && o.slope >= 55 && o.slope <= 155 && o.v >= 2; }));
+}
+ok('son 18 tees ademas de los seis Blancos', nTees === 18);
+const ag = L.CANCHAS_AAG.find(x => x.id === 'alta-gracia'), agr = ag.otrosTees.find(o => o.tee === 'Rojo Caballeros');
+ok('Alta Gracia, Rojo Caballeros: par propio 71, con el hoyo 9 de par 4', suma(agr.par) === 71 && agr.par[8] === 4 && ag.par[8] === 5 && agr.par.filter((p, i) => p !== ag.par[i]).length === 1);
+ok('ningun otro tee cambia el par de su cancha', L.CANCHAS_AAG.every(x => (x.otrosTees || []).every(o => !o.par || (x.id === 'alta-gracia' && o.tee === 'Rojo Caballeros'))));
+ok('par propio de un tee mal cargado: error', conTees([Object.assign({}, az, { par: [4, 4] })]).length === 1 && conTees([Object.assign({}, az, { par: lc.par.map(() => 9) })]).length === 1 && conTees([Object.assign({}, az, { par: lc.par.slice() })]).length === 0);
 console.log(fallas ? 'FALLAS: ' + fallas : 'TODO BIEN'); process.exit(fallas ? 1 : 0);

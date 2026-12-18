@@ -32,9 +32,16 @@ Consejos generales de golf ordenados por situación (antes de jugar, estrategia,
 
 ## Tees
 
-Cada cancha tiene un tee principal y puede tener otros (azul, negro, etc.). El par y el hándicap de cada hoyo son de la cancha y valen para todos los tees; cada tee tiene su slope, su calificación y sus yardas. Si la cancha tiene más de un tee, al empezar la ronda se elige el «Tee de salida» y la app calcula el hándicap de juego con los datos de ese tee. Los tees se agregan, corrigen o quitan en «Canchas».
+Cada cancha tiene un tee principal y puede tener otros (azul, negro, etc.). El hándicap de cada hoyo es de la cancha y vale para todos los tees. El par también, salvo que un tee tenga par propio. Cada tee tiene su slope, su calificación y sus yardas. Si la cancha tiene más de un tee, al empezar la ronda se elige el «Tee de salida» y la app calcula el hándicap de juego con los datos de ese tee. Los tees se agregan, corrigen o quitan en «Canchas».
 
-Tees cargados además del Blanco: La Cumbre, Azul (app Matriculados de la AAG, 18/12/2026).
+Tees cargados además del Blanco, tomados de la app Matriculados de la AAG el 18/12/2026:
+
+- Córdoba Golf Club (Villa Allende): Negro, Azul, Amarillo y Rojo Caballeros.
+- Valle del Golf: Dorado, Negro, Azul y Rojo Caballeros.
+- Ascochinga: Azul.
+- La Cumbre: Azul y Rojo Caballeros.
+- Alta Gracia: Negro, Amarillo y Rojo Caballeros. Desde el Rojo Caballeros el hoyo 9 es par 4 y la cancha es par 71.
+- El Potrerillo de Larreta: Negro, Azul, Amarillo y Rojo Caballeros.
 
 ## Modalidades
 
