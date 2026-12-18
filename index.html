@@ -87,9 +87,18 @@ main>*{flex-shrink:0}
 .chips button span{font-size:12px;color:var(--tinta2)}
 .chips button[aria-pressed="true"]{background:var(--tinta);border-color:var(--tinta);color:var(--papel)}
 .chips button[aria-pressed="true"] span{color:var(--papel)}
-.res-hoyo{display:flex;gap:18px;align-items:baseline;min-height:34px;flex-wrap:wrap}
+.res-hoyo{display:flex;gap:4px 18px;align-items:baseline;min-height:34px;flex-wrap:wrap}
+.res-hoyo .d{display:inline-flex;gap:18px;align-items:baseline}
+.res-hoyo .gir{flex-basis:100%;color:var(--verde);font-weight:600}
 .res-hoyo b{font:700 30px/1 var(--f-num)}
 .res-hoyo span{color:var(--tinta2);font-size:14px}
+.putts{display:grid;grid-template-columns:auto 1fr;align-items:center;gap:10px}
+.putts>span{font:600 15px/1 var(--f-num);letter-spacing:.08em;text-transform:uppercase;color:var(--tinta2)}
+.pchips{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
+.pchips button{border:1px solid var(--linea);background:var(--papel);border-radius:8px;min-height:46px;padding:0;font:700 22px/1 var(--f-num);cursor:pointer}
+.pchips button[aria-pressed="true"]{background:var(--verde);border-color:var(--verde);color:var(--sobre-verde)}
+.estad{margin:0;font-size:14px;line-height:1.5;color:var(--tinta2)}
+.estad b{color:var(--tinta);font-weight:600}
 .tot{display:grid;grid-template-columns:repeat(4,1fr);border:1px solid var(--linea);border-radius:10px;background:var(--hoja);overflow:hidden}
 .tot div{padding:10px 4px;text-align:center;border-left:1px solid var(--linea);min-width:0}
 .tot div:first-child{border-left:0}
@@ -173,18 +182,33 @@ function golpesRecibidos(hJuego, hcpHoyo){
 /* Stableford: 2 puntos por el par neto, uno más por cada golpe menos, nunca menos de cero. */
 function puntosStableford(par, golpes, recibidos){ return Math.max(0, par + 2 - (golpes - recibidos)); }
 
-/* Totales de una ronda. golpes[i] es un número, 'x' (levantó la pelota) o null (sin jugar). */
+/* Los putts ya están contados dentro de los golpes: son un dato aparte, nunca se suman.
+   Valen si son un entero de 0 en adelante y menor que los golpes del hoyo. */
+function puttsValidos(golpes, putts){ return typeof putts === 'number' && putts >= 0 && Math.floor(putts) === putts && typeof golpes === 'number' && putts < golpes; }
+
+/* Green en regulación: llegar al green con dos golpes menos que el par, o con menos todavía. */
+function greenEnRegulacion(par, golpes, putts){ return golpes - putts <= par - 2; }
+
+/* Totales de una ronda. golpes[i] es un número, 'x' (levantó la pelota) o null (sin jugar). putts[i] es un número o null. */
 function resumenRonda(r){
-  var t = { jugados:0, conGolpes:0, levantados:0, golpes:0, par:0, neto:0, puntos:0, completa:false,
-            ida:{golpes:0,par:0,neto:0,puntos:0,n:0}, vuelta:{golpes:0,par:0,neto:0,puntos:0,n:0}, hoyos:[] };
+  var pp = r.putts || [];
+  var t = { jugados:0, conGolpes:0, levantados:0, golpes:0, par:0, neto:0, puntos:0, completa:false, putts:0, conPutts:0, tresPutts:0, gir:0,
+            ida:{golpes:0,par:0,neto:0,puntos:0,n:0,putts:0,np:0}, vuelta:{golpes:0,par:0,neto:0,puntos:0,n:0,putts:0,np:0}, hoyos:[] };
   for (var i = 0; i < 18; i++){
-    var g = r.golpes[i], rec = golpesRecibidos(r.hJuego, r.hcp[i]), tramo = i < 9 ? t.ida : t.vuelta;
-    var h = { n:i+1, par:r.par[i], hcp:r.hcp[i], recibe:rec, golpes:g, neto:null, puntos:null };
+    var g = r.golpes[i], p = pp[i], rec = golpesRecibidos(r.hJuego, r.hcp[i]), tramo = i < 9 ? t.ida : t.vuelta;
+    var h = { n:i+1, par:r.par[i], hcp:r.hcp[i], recibe:rec, golpes:g, neto:null, puntos:null, putts:null, gir:false, puttsMal:false };
     if (g === 'x'){ t.jugados++; t.levantados++; h.puntos = 0; }
     else if (typeof g === 'number'){
       h.neto = g - rec; h.puntos = puntosStableford(r.par[i], g, rec);
       t.jugados++; t.conGolpes++; t.golpes += g; t.par += r.par[i]; t.neto += h.neto; t.puntos += h.puntos;
       tramo.golpes += g; tramo.par += r.par[i]; tramo.neto += h.neto; tramo.puntos += h.puntos; tramo.n++;
+      if (typeof p === 'number'){
+        if (puttsValidos(g, p)){
+          h.putts = p; t.putts += p; t.conPutts++; tramo.putts += p; tramo.np++;
+          if (p >= 3) t.tresPutts++;
+          if (greenEnRegulacion(r.par[i], g, p)){ h.gir = true; t.gir++; }
+        } else h.puttsMal = true;
+      }
     }
     t.hoyos.push(h);
   }
@@ -254,6 +278,7 @@ function notasDe(c){ if (!Array.isArray(c.notas) || c.notas.length !== 18){ c.no
 function enlaceHoyo(c, n){ var e = c && c.enlaceHoyo ? String(c.enlaceHoyo).trim() : ''; return /^https:\/\/[^\s"'<>]+$/.test(e) ? e.split('{n}').join(n) : ''; }
 /* Completa lo que le falte a las canchas guardadas por versiones anteriores de la app. */
 function normalizar(){
+  if (S.ronda && (!Array.isArray(S.ronda.putts) || S.ronda.putts.length !== 18)){ S.ronda.putts = []; for (var k = 0; k < 18; k++) S.ronda.putts.push(null); }
   S.canchas.forEach(function(c){
     var n = notasDe(c); for (var i = 0; i < 18; i++) n[i] = typeof n[i] === 'string' ? n[i].slice(0, 300) : '';
     if (c.enlaceHoyo === undefined) CANCHAS_AAG.forEach(function(d){ if (d.id === c.id && d.enlaceHoyo) c.enlaceHoyo = d.enlaceHoyo; });
@@ -368,14 +393,19 @@ function htmlTotales(t){
   return '<section class="tot" aria-label="Totales"><div><b class="num">' + (t.conGolpes ? t.golpes : '–') + '</b><span>Golpes</span></div>' +
     '<div><b class="num">' + (t.conGolpes ? signo(t.golpes - t.par) : '–') + '</b><span>Sobre par</span></div>' +
     '<div><b class="num">' + (t.conGolpes ? t.neto : '–') + '</b><span>Neto</span></div>' +
-    '<div><b class="num">' + (t.jugados ? t.puntos : '–') + '</b><span>Stableford</span></div></section>';
+    '<div><b class="num">' + (t.jugados ? t.puntos : '–') + '</b><span>Stableford</span></div></section>' + htmlPutts(t);
+}
+function textoPutts(t){ return 'Putts: ' + t.putts + ' (' + dec(t.putts / t.conPutts, 1) + ' por hoyo) · Tres putts o más: ' + t.tresPutts + ' · Greens en regulación: ' + t.gir + ' de ' + t.conPutts; }
+function htmlPutts(t){
+  if (!t.conPutts) return '';
+  return '<p class="estad"><b>' + t.putts + ' putts</b> en ' + t.conPutts + (t.conPutts === 1 ? ' hoyo' : ' hoyos') + ' (' + dec(t.putts / t.conPutts, 1) + ' por hoyo) · Tres putts o más: <b>' + t.tresPutts + '</b> · Greens en regulación: <b>' + t.gir + ' de ' + t.conPutts + '</b></p>';
 }
 function htmlTarjeta(r, t){
-  function fila(x){ var g = x.golpes; return '<tr><td class="h">' + x.n + '</td><td>' + x.par + '</td><td>' + x.hcp + '</td><td>' + r.yardas[x.n - 1] + '</td><td><span class="g' + claseGolpe(g, x.par) + '">' + (g === 'x' ? '✕' : g == null ? '·' : g) + '</span></td><td>' + (x.recibe || '') + '</td><td>' + (x.neto == null ? '' : x.neto) + '</td><td>' + (x.puntos == null ? '' : x.puntos) + '</td></tr>'; }
-  function sub(n, a, d, hs, cl){ return '<tr class="' + cl + '"><td>' + n + '</td><td>' + suma(r.par, d, hs) + '</td><td></td><td>' + suma(r.yardas, d, hs) + '</td><td>' + (a.n || a.conGolpes ? a.golpes : '') + '</td><td></td><td>' + (a.n || a.conGolpes ? a.neto : '') + '</td><td>' + a.puntos + '</td></tr>'; }
-  return '<div class="tabla-caja"><table class="tj"><thead><tr><th>Hoyo</th><th>Par</th><th>Hcp</th><th>Yds</th><th>Golpes</th><th>Rec.</th><th>Neto</th><th>Pts</th></tr></thead><tbody>' +
+  function fila(x){ var g = x.golpes; return '<tr><td class="h">' + x.n + '</td><td>' + x.par + '</td><td>' + x.hcp + '</td><td><span class="g' + claseGolpe(g, x.par) + '">' + (g === 'x' ? '✕' : g == null ? '·' : g) + '</span></td><td>' + (x.recibe || '') + '</td><td>' + (x.neto == null ? '' : x.neto) + '</td><td>' + (x.puntos == null ? '' : x.puntos) + '</td><td>' + (x.putts == null ? '' : x.putts) + '</td></tr>'; }
+  function sub(n, a, d, hs, cl){ var hay = a.n || a.conGolpes, hp = a.np || a.conPutts; return '<tr class="' + cl + '"><td>' + n + '</td><td>' + suma(r.par, d, hs) + '</td><td></td><td>' + (hay ? a.golpes : '') + '</td><td></td><td>' + (hay ? a.neto : '') + '</td><td>' + a.puntos + '</td><td>' + (hp ? a.putts : '') + '</td></tr>'; }
+  return '<div class="tabla-caja"><table class="tj"><thead><tr><th>Hoyo</th><th>Par</th><th>Hcp</th><th>Golpes</th><th>Rec.</th><th>Neto</th><th>Pts</th><th>Putts</th></tr></thead><tbody>' +
     t.hoyos.slice(0, 9).map(fila).join('') + sub('Ida', t.ida, 0, 9, 'sub') + t.hoyos.slice(9).map(fila).join('') + sub('Vta', t.vuelta, 9, 18, 'sub') + sub('Total', t, 0, 18, 'total') +
-    '</tbody></table></div><p class="leyenda">Círculo: bajo el par. Cuadrado: sobre el par. Doble línea: dos o más golpes. ✕: levantó la pelota. Rec.: golpes que recibe en el hoyo.</p>';
+    '</tbody></table></div><p class="leyenda">Círculo: bajo el par. Cuadrado: sobre el par. Doble línea: dos o más golpes. ✕: levantó la pelota. Rec.: golpes que recibe en el hoyo. Putts: ya están incluidos en los golpes.</p>';
 }
 function htmlHoyo(r, t){
   var i = r.hoyo, x = t.hoyos[i], g = x.golpes, chips = '';
@@ -383,6 +413,13 @@ function htmlHoyo(r, t){
   chips += '<button type="button" data-acc="mas" aria-label="Sumar un golpe"><b>+1</b><span>' + (typeof g === 'number' && g > x.par + 3 ? 'Lleva ' + g : 'Más') + '</span></button>';
   chips += '<button type="button" data-acc="golpes" data-g="x" aria-pressed="' + (g === 'x') + '"><b>✕</b><span>Levanté</span></button>';
   var res = g === 'x' ? '<b class="num">0</b><span>puntos: levantó la pelota</span>' : typeof g === 'number' ? '<b class="num">' + g + '</b><span>golpes</span><b class="num">' + x.neto + '</b><span>neto</span><b class="num">' + x.puntos + '</b><span>' + (x.puntos === 1 ? 'punto' : 'puntos') + '</span>' : '<span>Toque los golpes de este hoyo.</span>';
+  var pu = (r.putts || [])[i], fp = '';
+  if (g !== 'x'){
+    for (var q = 0; q <= 3; q++) fp += '<button type="button" data-acc="putts" data-p="' + q + '" aria-pressed="' + (pu === q) + '" aria-label="' + q + (q === 1 ? ' putt' : ' putts') + '">' + q + '</button>';
+    fp += '<button type="button" data-acc="putts" data-p="mas" aria-pressed="' + (typeof pu === 'number' && pu >= 4) + '" aria-label="Cuatro putts o más">' + (typeof pu === 'number' && pu >= 4 ? pu : '4+') + '</button>';
+    fp = '<div class="putts"><span>Putts</span><div class="pchips">' + fp + '</div></div>' + (x.puttsMal ? '<p class="error">Revise los putts: tienen que ser menos que los golpes del hoyo.</p>' : '');
+    if (x.putts != null) res += '<span class="d"><b class="num">' + x.putts + '</b><span>' + (x.putts === 1 ? 'putt' : 'putts') + '</span></span>' + (x.gir ? '<span class="gir">Green en regulación</span>' : '');
+  }
   var tira = t.hoyos.map(function(y, k){ return '<button type="button" data-acc="hoyo" data-i="' + k + '" class="' + (y.golpes != null ? 'hecho' : '') + (k === i ? ' actual' : '') + '" aria-label="Hoyo ' + (k + 1) + '">' + (k + 1) + '</button>'; }).join('');
   var c = canchaExacta(r.canchaId), extra = '', bot = '', guia = guiaHoyo(r.canchaId, i);
   if (guia) extra += '<p class="guia"><span>Según ' + h(guia.fuente) + '</span>' + h(guia.textos[i]) + '</p>';
@@ -398,7 +435,7 @@ function htmlHoyo(r, t){
   return '<nav class="tira" aria-label="Hoyos">' + tira + '</nav>' +
     '<section class="panel"><div class="hoyo-cab"><div class="hoyo-num num"><small>Hoyo</small>' + x.n + '</div>' +
     '<dl class="hoyo-dat"><dt>Par</dt><dd>' + x.par + '</dd><dt>Hcp</dt><dd>' + x.hcp + '</dd><dt>Yardas</dt><dd>' + r.yardas[i] + '</dd><dt>Recibe</dt><dd>' + x.recibe + '</dd></dl></div>' + extra +
-    '<div class="chips">' + chips + '</div><div class="res-hoyo">' + res + '</div>' +
+    '<div class="chips">' + chips + '</div>' + fp + '<div class="res-hoyo">' + res + '</div>' +
     '<div class="fila"><button type="button" class="btn sua" data-acc="ant"' + (i === 0 ? ' disabled' : '') + '>◀ Anterior</button>' +
     (g != null ? '<button type="button" class="btn sua" data-acc="golpes" data-g="">Borrar</button>' : '') +
     '<button type="button" class="btn pri" data-acc="sig"' + (i === 17 ? ' disabled' : '') + '>Siguiente ▶</button></div></section>';
@@ -421,7 +458,7 @@ function vistaHistorial(){
     ui.detalle = null;
   }
   var lista = S.historial.length ? S.historial.map(function(r){ var t = resumenRonda(r);
-    return '<button type="button" class="item" data-acc="ver" data-id="' + h(r.id) + '"><span class="a"><b>' + h(r.nombre) + '</b><span>' + fecha(r.fecha) + (t.completa ? '' : ' · ' + t.jugados + ' hoyos') + '</span></span><span class="b num">' + (t.conGolpes ? t.golpes : '–') + '<small>Neto ' + (t.conGolpes ? t.neto : '–') + ' · ' + t.puntos + ' pts</small></span></button>'; }).join('')
+    return '<button type="button" class="item" data-acc="ver" data-id="' + h(r.id) + '"><span class="a"><b>' + h(r.nombre) + '</b><span>' + fecha(r.fecha) + (t.completa ? '' : ' · ' + t.jugados + ' hoyos') + '</span></span><span class="b num">' + (t.conGolpes ? t.golpes : '–') + '<small>Neto ' + (t.conGolpes ? t.neto : '–') + ' · ' + t.puntos + ' pts' + (t.conPutts ? ' · ' + t.putts + ' putts' : '') + '</small></span></button>'; }).join('')
     : '<section class="panel"><h2>Sin rondas guardadas</h2><p class="nota">Cuando termine una ronda va a aparecer acá, con su tarjeta completa.</p></section>';
   var resp = '<section class="panel"><h2>Copia de seguridad</h2><p class="nota">Las rondas se guardan solo en este teléfono. Copie el respaldo cada tanto y péguelo en un lugar seguro, por ejemplo en una nota o un correo a usted mismo.</p>' +
     '<div class="fila"><button type="button" class="btn" data-acc="copiar-respaldo">Copiar respaldo</button><button type="button" class="btn sua" data-acc="abrir-restaurar">Restaurar</button></div>' +
@@ -485,7 +522,8 @@ function textoRonda(r){ var t = resumenRonda(r);
   return r.nombre + ' — ' + fecha(r.fecha) + '\nTee ' + r.tee + ' · Índice ' + textoIndice(r.indice) + ' · Hándicap de juego ' + textoJuego(r.hJuego) + ' (' + textoPct(r.pct) + ')\n' +
     'Golpes: ' + (t.conGolpes ? t.golpes + ' (' + signo(t.golpes - t.par) + ')' : '–') + ' · Neto: ' + (t.conGolpes ? t.neto : '–') + ' · Stableford: ' + t.puntos + ' puntos\n' +
     'Ida: ' + t.ida.golpes + ' golpes, ' + t.ida.puntos + ' pts · Vuelta: ' + t.vuelta.golpes + ' golpes, ' + t.vuelta.puntos + ' pts' + (t.completa ? '' : '\nRonda incompleta: ' + t.jugados + ' hoyos jugados') + '\n' +
-    'Hoyo a hoyo: ' + r.golpes.map(function(g){ return g == null ? '-' : g === 'x' ? 'X' : g; }).join(' '); }
+    'Hoyo a hoyo: ' + r.golpes.map(function(g){ return g == null ? '-' : g === 'x' ? 'X' : g; }).join(' ') +
+    (t.conPutts ? '\n' + textoPutts(t) + '\nPutts hoyo a hoyo: ' + t.hoyos.map(function(x){ return x.putts == null ? '-' : x.putts; }).join(' ') : ''); }
 
 /* ---------- Acciones ---------- */
 function cambio(){ guardar(); pintar(); }
@@ -495,7 +533,7 @@ var ACC = {
     var c = cancha(S.canchaSel); if (S.indice == null || isNaN(S.indice)) return;
     var pt = parTotal(c), hc = handicapCancha(S.indice, c.slope, c.calificacion, pt), vacio = []; for (var i = 0; i < 18; i++) vacio.push(null);
     S.ronda = { id:'r' + Date.now(), canchaId:c.id, nombre:c.nombre, tee:c.tee, fecha:hoy(), indice:S.indice, pct:S.pct, slope:c.slope, calificacion:c.calificacion,
-      hCancha:Math.round(hc * 100) / 100, hJuego:handicapJuego(hc, S.pct), par:c.par.slice(), hcp:c.hcp.slice(), yardas:c.yardas.slice(), golpes:vacio, hoyo:0 };
+      hCancha:Math.round(hc * 100) / 100, hJuego:handicapJuego(hc, S.pct), par:c.par.slice(), hcp:c.hcp.slice(), yardas:c.yardas.slice(), golpes:vacio, putts:vacio.slice(), hoyo:0 };
     S.modo = 'hoyo'; cambio();
   },
   modo: function(b){ S.modo = b.dataset.m; cambio(); },
@@ -503,7 +541,14 @@ var ACC = {
   ant: function(){ if (S.ronda.hoyo > 0) S.ronda.hoyo--; ui.notaAbierta = false; cambio(); },
   sig: function(){ if (S.ronda.hoyo < 17) S.ronda.hoyo++; ui.notaAbierta = false; cambio(); },
   nota: function(){ ui.notaAbierta = !ui.notaAbierta; pintar(); var e = document.getElementById('nota-hoyo'); if (e) e.focus(); },
-  golpes: function(b){ var g = b.dataset.g, r = S.ronda; r.golpes[r.hoyo] = g === '' ? null : g === 'x' ? 'x' : Number(g); cambio(); },
+  golpes: function(b){ var g = b.dataset.g, r = S.ronda; r.golpes[r.hoyo] = g === '' ? null : g === 'x' ? 'x' : Number(g); if (g === '' || g === 'x') r.putts[r.hoyo] = null; cambio(); },
+  putts: function(b){
+    var r = S.ronda, i = r.hoyo, g = r.golpes[i], act = r.putts[i], p;
+    if (b.dataset.p === 'mas') p = typeof act === 'number' && act >= 4 ? Math.min(act + 1, 9) : 4;
+    else { p = Number(b.dataset.p); if (act === p) p = null; }
+    if (p != null && typeof g === 'number' && p >= g) return avisar('Los putts tienen que ser menos que los ' + g + (g === 1 ? ' golpe' : ' golpes') + ' del hoyo.');
+    r.putts[i] = p; cambio();
+  },
   mas: function(){ var r = S.ronda, g = r.golpes[r.hoyo], p = r.par[r.hoyo]; r.golpes[r.hoyo] = typeof g === 'number' ? Math.min(g + 1, 20) : p + 4; cambio(); },
   terminar: function(){
     var t = resumenRonda(S.ronda);

@@ -2,7 +2,7 @@
 const fs = require('fs'), path = require('path');
 const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
 const bloque = html.match(/\/\* <logica>[\s\S]*?\/\* <\/logica> \*\//);
-eval(bloque[0] + ';globalThis.L={redondear,handicapCancha,handicapJuego,golpesRecibidos,puntosStableford,resumenRonda,validarCancha,CANCHAS_AAG};');
+eval(bloque[0] + ';globalThis.L={redondear,handicapCancha,handicapJuego,golpesRecibidos,puntosStableford,resumenRonda,validarCancha,puttsValidos,greenEnRegulacion,CANCHAS_AAG};');
 const L = globalThis.L; let fallas = 0;
 const ok = (nombre, cond, extra) => { if (!cond) fallas++; console.log((cond ? 'OK    ' : 'FALLA ') + nombre + (extra ? ' -> ' + extra : '')); };
 const suma = a => a.reduce((x, y) => x + y, 0);
@@ -28,4 +28,18 @@ const g2 = c.par.slice(); g2[0] = 'x'; g2[17] = null; const t2 = L.resumenRonda(
 ok('hoyo levantado: 0 puntos y no suma golpes; hoyo sin jugar no cuenta', t2.jugados === 17 && t2.conGolpes === 16 && t2.levantados === 1 && !t2.completa && t2.hoyos[0].puntos === 0 && t2.hoyos[17].puntos === null);
 const mal = JSON.parse(JSON.stringify(c)); mal.hcp[1] = 17; ok('detecta un handicap de hoyo repetido', L.validarCancha(mal).length === 1);
 const mal2 = JSON.parse(JSON.stringify(c)); mal2.par[3] = 2; mal2.slope = 200; ok('detecta par y slope fuera de rango', L.validarCancha(mal2).length === 2);
+/* Putts: dato aparte, incluido en los golpes. */
+const base = { hJuego: 15, par: c.par, hcp: c.hcp };
+const tp1 = L.resumenRonda(Object.assign({}, base, { golpes: c.par.map(p => p + 1), putts: c.par.map(() => 2) }));
+ok('los putts no cambian golpes, neto ni puntos', tp1.golpes === 90 && tp1.neto === 75 && tp1.puntos === 33);
+ok('todo en bogey con 2 putts: 36 putts, 0 greens en regulacion, 0 tres putts', tp1.putts === 36 && tp1.conPutts === 18 && tp1.gir === 0 && tp1.tresPutts === 0 && tp1.ida.putts === 18 && tp1.vuelta.putts === 18);
+const tp2 = L.resumenRonda(Object.assign({}, base, { golpes: c.par.slice(), putts: c.par.map(() => 2) }));
+ok('todo en par con 2 putts: 18 greens en regulacion', tp2.gir === 18 && tp2.putts === 36);
+const g3 = c.par.slice(), p3 = c.par.map(() => null); g3[0] = c.par[0] + 2; p3[0] = 3; g3[1] = c.par[1] - 1; p3[1] = 1; g3[2] = 4; p3[2] = 4; g3[3] = 'x'; p3[3] = 2; g3[4] = null; p3[4] = 2;
+const tp3 = L.resumenRonda(Object.assign({}, base, { golpes: g3, putts: p3 }));
+ok('tres putts, green en regulacion con birdie, putts invalidos y hoyos sin golpes', tp3.conPutts === 2 && tp3.putts === 4 && tp3.tresPutts === 1 && tp3.gir === 1 && tp3.hoyos[0].gir === false && tp3.hoyos[1].gir === true && tp3.hoyos[2].puttsMal === true && tp3.hoyos[2].putts === null && tp3.hoyos[3].putts === null && tp3.hoyos[4].putts === null);
+ok('hoyo en uno: 1 golpe y 0 putts vale; putts iguales o mayores que los golpes no', L.puttsValidos(1, 0) && !L.puttsValidos(1, 1) && !L.puttsValidos(4, 4) && L.puttsValidos(4, 3) && !L.puttsValidos(4, -1) && !L.puttsValidos(4, 1.5));
+ok('green en regulacion: par 4 en 4 golpes con 2 putts si; en 5 con 2 putts no; par 3 en 3 con 1 putt no', L.greenEnRegulacion(4, 4, 2) && !L.greenEnRegulacion(4, 5, 2) && L.greenEnRegulacion(5, 4, 2) && L.greenEnRegulacion(3, 3, 2) && !L.greenEnRegulacion(3, 3, 1));
+const viejo = L.resumenRonda(Object.assign({}, base, { golpes: c.par.map(p => p + 1) }));
+ok('ronda vieja sin putts: se calcula igual y figura sin putts', viejo.golpes === 90 && viejo.conPutts === 0 && viejo.hoyos.every(x => x.putts === null));
 console.log(fallas ? 'FALLAS: ' + fallas : 'TODO BIEN'); process.exit(fallas ? 1 : 0);

@@ -24,6 +24,7 @@ Par, hándicap de cada hoyo, yardas, slope y calificación corresponden al tee B
 - Hándicap de juego = hándicap de cancha × porcentaje de la modalidad, redondeado.
 - Los golpes se reparten por el hándicap de cada hoyo (1 = el más difícil).
 - Stableford: 2 puntos por el par neto, uno más por cada golpe menos, nunca menos de cero.
+- Putts: se anotan aparte en cada hoyo y ya están incluidos en los golpes; no se suman. Con ellos se calculan el total, el promedio por hoyo, los hoyos con tres putts o más y los greens en regulación (llegar al green con dos golpes menos que el par, o menos).
 
 ## Archivos
 
