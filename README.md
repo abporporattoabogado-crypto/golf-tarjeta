@@ -15,6 +15,7 @@ Par, hándicap de cada hoyo, yardas, slope y calificación corresponden al tee B
 ## Guía y notas por hoyo
 
 - **Guía de La Cumbre:** una línea por hoyo, resumida con palabras propias a partir de la descripción que el club publica en lacumbregolf.com. Cada hoyo enlaza a la página y al video del club. Los textos y videos originales pertenecen a La Cumbre Golf Club.
+- **Imágenes propias:** cada jugador puede cargar desde su galería una imagen por hoyo y una del trazado de cada cancha. Se guardan solo en su teléfono; este repositorio no contiene ninguna.
 - **Notas propias:** cada jugador puede escribir sus notas por hoyo en cualquier cancha. Quedan solo en su teléfono.
 
 ## Cálculo

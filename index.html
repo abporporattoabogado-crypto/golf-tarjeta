@@ -118,6 +118,18 @@ a.btn.sua{color:var(--tinta2)}
 .btn.ch{min-height:42px;font-size:16px;padding:8px 10px}
 .guia{margin:0;font-size:15px;line-height:1.35}
 .guia span{display:block;font:600 12px/1.4 var(--f-num);letter-spacing:.08em;text-transform:uppercase;color:var(--tinta2)}
+.celdas{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.celda{position:relative;aspect-ratio:3/4;border:1px solid var(--linea);border-radius:6px;background:var(--papel);padding:0;overflow:hidden;cursor:pointer;display:flex;align-items:center;justify-content:center}
+.celda img{width:100%;height:100%;object-fit:cover;display:block}
+.celda span{font:600 26px/1 var(--f-num);color:var(--tinta2);padding-bottom:16px}
+.celda b{position:absolute;left:0;right:0;bottom:0;background:rgba(10,18,13,.74);color:#fff;font:600 13px/1.6 var(--f-num);letter-spacing:.04em;text-align:center}
+.visor{position:fixed;inset:0;background:#0b120e;z-index:9;display:flex;flex-direction:column}
+.visor-cab{display:flex;align-items:center;gap:8px;padding:8px 10px;color:#fff;flex-wrap:wrap}
+.visor-cab strong{flex:1;min-width:90px;font:700 20px/1 var(--f-num);letter-spacing:.03em;text-transform:uppercase}
+.visor-cab button{border:1px solid rgba(255,255,255,.55);background:none;color:#fff;border-radius:8px;min-height:42px;padding:6px 12px;font:600 16px/1 var(--f-num);letter-spacing:.03em;text-transform:uppercase;cursor:pointer}
+.visor-img{flex:1;min-height:0;overflow:auto}
+.visor-img img{display:block;width:100%;height:100%;object-fit:contain}
+.visor-img.zoom img{width:220%;height:auto}
 .apunte{margin:0;padding:8px 10px;border-left:3px solid var(--verde);background:var(--verde-suave);border-radius:0 6px 6px 0;white-space:pre-wrap;overflow-wrap:anywhere}
 .item{display:flex;justify-content:space-between;align-items:center;gap:12px;width:100%;text-align:left;background:var(--hoja);border:1px solid var(--linea);border-radius:10px;padding:12px 14px;cursor:pointer}
 .item .a{min-width:0}
@@ -139,6 +151,7 @@ a.btn.sua{color:var(--tinta2)}
   <button type="button" data-acc="ir" data-v="canchas">Canchas</button>
 </nav>
 <div id="capa"></div>
+<input type="file" id="arch-img" accept="image/*" hidden>
 
 <script>
 /* <logica> Cálculo puro, sin pantalla. Se prueba aparte. */
@@ -281,6 +294,50 @@ var GUIAS = {
     'Pase la arboleda con el drive. Se puede llegar de dos, con el club house a la vista.' ] }
 };
 function guiaHoyo(canchaId, i){ var g = GUIAS[canchaId]; return g && g.textos[i] ? g : null; }
+
+/* ---------- Imágenes propias (trazado y hoyos) ----------
+   Se guardan solo en este teléfono, en el almacenamiento del navegador. Nunca se envían a internet. */
+var BD = null, IMG = { claves:{}, urls:{}, pend:{}, volatil:false };
+function claveImg(canchaId, k){ return canchaId + '|' + k; }
+function abrirBD(){ return new Promise(function(ok){ try { var p = indexedDB.open('golf-tarjeta-img', 1); p.onupgradeneeded = function(){ p.result.createObjectStore('img'); }; p.onsuccess = function(){ BD = p.result; ok(); }; p.onerror = p.onblocked = function(){ ok(); }; } catch(e){ ok(); } }); }
+function bd(modo, f){ return new Promise(function(ok, mal){ if (!BD) return mal(new Error('sin almacenamiento')); try { var t = BD.transaction('img', modo), r = f(t.objectStore('img')); t.oncomplete = function(){ ok(r && r.result); }; t.onerror = t.onabort = function(){ mal(t.error); }; } catch(e){ mal(e); } }); }
+function cargarClaves(){ return bd('readonly', function(a){ return a.getAllKeys(); }).then(function(ks){ (ks || []).forEach(function(k){ IMG.claves[k] = 1; }); }, function(){}); }
+function soltarUrl(clave){ if (IMG.urls[clave]){ try { URL.revokeObjectURL(IMG.urls[clave]); } catch(e){} delete IMG.urls[clave]; } }
+function imgPoner(clave, blob){ soltarUrl(clave); IMG.claves[clave] = 1; IMG.urls[clave] = URL.createObjectURL(blob); return bd('readwrite', function(a){ return a.put(blob, clave); }).catch(function(){ IMG.volatil = true; }); }
+function imgQuitar(clave){ soltarUrl(clave); delete IMG.claves[clave]; return bd('readwrite', function(a){ return a.delete(clave); }).catch(function(){}); }
+function imgQuitarCancha(canchaId){ Object.keys(IMG.claves).forEach(function(k){ if (k.indexOf(canchaId + '|') === 0) imgQuitar(k); }); }
+/* Devuelve la dirección de la imagen si ya está en memoria; si no, la trae del teléfono y la coloca sola al llegar. */
+function urlImg(clave){
+  if (IMG.urls[clave]) return IMG.urls[clave];
+  if (IMG.claves[clave] && !IMG.pend[clave]){ IMG.pend[clave] = 1;
+    bd('readonly', function(a){ return a.get(clave); }).then(function(b){ delete IMG.pend[clave]; if (!b) return; IMG.urls[clave] = URL.createObjectURL(b);
+      document.querySelectorAll('img[data-img]').forEach(function(e){ if (e.getAttribute('data-img') === clave) e.src = IMG.urls[clave]; }); }, function(){ delete IMG.pend[clave]; }); }
+  return '';
+}
+/* Achica la imagen a 1600 puntos de lado mayor para que ocupe poco lugar en el teléfono. */
+function reducir(archivo){ return new Promise(function(ok, mal){ var u = URL.createObjectURL(archivo), im = new Image();
+  im.onload = function(){ var w = im.naturalWidth, a = im.naturalHeight, f = Math.min(1, 1600 / Math.max(w, a)), c = document.createElement('canvas'); c.width = Math.max(1, Math.round(w * f)); c.height = Math.max(1, Math.round(a * f));
+    c.getContext('2d').drawImage(im, 0, 0, c.width, c.height); URL.revokeObjectURL(u); c.toBlob(function(b){ if (b) ok(b); else mal(new Error('no se pudo convertir')); }, 'image/jpeg', 0.82); };
+  im.onerror = function(){ URL.revokeObjectURL(u); mal(new Error('no es una imagen')); }; im.src = u; }); }
+function etiquetaImg(clave, u){ return '<img data-img="' + h(clave) + '"' + (u ? ' src="' + h(u) + '"' : '') + ' alt="">'; }
+function htmlImagenes(b){
+  if (ui.editar === 'nueva') return '<h2>Imágenes</h2><p class="nota">Guarde primero la cancha para poder cargarle imágenes.</p>';
+  var id = b.id, n = 0, celdas = '';
+  function celda(k, rot){ var cl = claveImg(id, k), hay = IMG.claves[cl]; if (hay) n++;
+    return '<button type="button" class="celda" data-acc="' + (hay ? 'img-ver' : 'img-cargar') + '" data-c="' + h(id) + '" data-k="' + k + '" data-ed="1" aria-label="' + (k === 'trazado' ? 'Trazado' : 'Hoyo ' + k) + (hay ? ': ver imagen' : ': cargar imagen') + '">' + (hay ? etiquetaImg(cl, urlImg(cl)) : '<span>+</span>') + '<b>' + rot + '</b></button>'; }
+  celdas += celda('trazado', 'Trazado'); for (var i = 1; i <= 18; i++) celdas += celda(i, i);
+  return '<h2>Imágenes</h2><p class="nota">Quedan guardadas solo en este teléfono: no se suben a internet ni entran en el respaldo. Toque un casillero para cargar, ver o cambiar su imagen. Se guardan al instante.</p><div class="celdas">' + celdas + '</div>' +
+    '<div class="fila"><button type="button" class="btn" data-acc="img-hoyos" data-c="' + h(id) + '">Cargar los 18 hoyos juntos</button>' + (n ? '<button type="button" class="btn pel" data-acc="img-quitar-todas" data-c="' + h(id) + '">Quitar todas</button>' : '') + '</div>' +
+    '<p class="nota">Al cargarlos juntos se ordenan por nombre de archivo: la primera imagen va al hoyo 1.</p>';
+}
+function htmlVisor(){ var v = ui.visor, cl = claveImg(v.c, v.k);
+  return '<div class="visor" role="dialog" aria-modal="true" aria-label="Imagen"><div class="visor-cab"><strong>' + (v.k === 'trazado' ? 'Trazado' : 'Hoyo ' + h(v.k)) + '</strong>' +
+    '<button type="button" data-acc="img-zoom">' + (v.zoom ? 'Ajustar' : 'Agrandar') + '</button>' +
+    (v.ed ? '<button type="button" data-acc="img-cargar" data-c="' + h(v.c) + '" data-k="' + h(v.k) + '">Cambiar</button><button type="button" data-acc="img-quitar">Quitar</button>' : '') +
+    '<button type="button" data-acc="img-cerrar" id="visor-cerrar">Cerrar</button></div><div class="visor-img' + (v.zoom ? ' zoom' : '') + '">' + etiquetaImg(cl, urlImg(cl)) + '</div></div>'; }
+/* Antes de repintar el editor de canchas, guarda lo que el usuario ya escribió en el formulario. */
+function resguardarBorrador(){ if (ui.editar && ui.borrador && document.getElementById('ed-nombre')) leerBorrador(); }
+function pedirArchivo(destino){ resguardarBorrador(); ui.destinoImg = destino; var e = document.getElementById('arch-img'); e.multiple = destino.k === 'hoyos'; e.value = ''; e.click(); }
 var NOMBRES = { '-3':'Albatros', '-2':'Eagle', '-1':'Birdie', '0':'Par', '1':'Bogey', '2':'Doble', '3':'Triple' };
 
 /* ---------- Vista: nueva ronda ---------- */
@@ -327,14 +384,17 @@ function htmlHoyo(r, t){
   chips += '<button type="button" data-acc="golpes" data-g="x" aria-pressed="' + (g === 'x') + '"><b>✕</b><span>Levanté</span></button>';
   var res = g === 'x' ? '<b class="num">0</b><span>puntos: levantó la pelota</span>' : typeof g === 'number' ? '<b class="num">' + g + '</b><span>golpes</span><b class="num">' + x.neto + '</b><span>neto</span><b class="num">' + x.puntos + '</b><span>' + (x.puntos === 1 ? 'punto' : 'puntos') + '</span>' : '<span>Toque los golpes de este hoyo.</span>';
   var tira = t.hoyos.map(function(y, k){ return '<button type="button" data-acc="hoyo" data-i="' + k + '" class="' + (y.golpes != null ? 'hecho' : '') + (k === i ? ' actual' : '') + '" aria-label="Hoyo ' + (k + 1) + '">' + (k + 1) + '</button>'; }).join('');
-  var c = canchaExacta(r.canchaId), extra = '', guia = guiaHoyo(r.canchaId, i);
+  var c = canchaExacta(r.canchaId), extra = '', bot = '', guia = guiaHoyo(r.canchaId, i);
   if (guia) extra += '<p class="guia"><span>Según ' + h(guia.fuente) + '</span>' + h(guia.textos[i]) + '</p>';
   if (c){
     var nota = notasDe(c)[i], url = enlaceHoyo(c, x.n);
     if (ui.notaAbierta) extra += '<div class="campo"><label for="nota-hoyo">Mis notas del hoyo ' + x.n + '</label><textarea id="nota-hoyo" rows="3" maxlength="300" placeholder="Dónde apuntar, qué evitar, qué palo usar">' + h(nota) + '</textarea></div>';
     else if (nota) extra += '<p class="apunte">' + h(nota) + '</p>';
-    extra += '<div class="fila"><button type="button" class="btn sua ch" data-acc="nota">' + (ui.notaAbierta ? 'Cerrar notas' : nota ? 'Editar notas' : 'Agregar notas') + '</button>' + (url ? '<a class="btn sua ch" href="' + h(url) + '" target="_blank" rel="noopener">Video del club ↗</a>' : '') + '</div>';
+    bot += '<button type="button" class="btn sua ch" data-acc="nota">' + (ui.notaAbierta ? 'Cerrar notas' : nota ? 'Editar notas' : 'Agregar notas') + '</button>' + (url ? '<a class="btn sua ch" href="' + h(url) + '" target="_blank" rel="noopener">Video del club ↗</a>' : '');
   }
+  if (IMG.claves[claveImg(r.canchaId, x.n)]) bot += '<button type="button" class="btn sua ch" data-acc="img-ver" data-c="' + h(r.canchaId) + '" data-k="' + x.n + '">Imagen del hoyo</button>';
+  if (IMG.claves[claveImg(r.canchaId, 'trazado')]) bot += '<button type="button" class="btn sua ch" data-acc="img-ver" data-c="' + h(r.canchaId) + '" data-k="trazado">Trazado</button>';
+  if (bot) extra += '<div class="fila">' + bot + '</div>';
   return '<nav class="tira" aria-label="Hoyos">' + tira + '</nav>' +
     '<section class="panel"><div class="hoyo-cab"><div class="hoyo-num num"><small>Hoyo</small>' + x.n + '</div>' +
     '<dl class="hoyo-dat"><dt>Par</dt><dd>' + x.par + '</dd><dt>Hcp</dt><dd>' + x.hcp + '</dd><dt>Yardas</dt><dd>' + r.yardas[i] + '</dd><dt>Recibe</dt><dd>' + x.recibe + '</dd></dl></div>' + extra +
@@ -380,6 +440,7 @@ function vistaCanchas(){
       '<div class="campo"><label for="ed-nombre">Nombre</label><input id="ed-nombre" value="' + h(b.nombre) + '"></div>' +
       '<div class="fila"><div class="campo"><label for="ed-tee">Tee</label><input id="ed-tee" value="' + h(b.tee) + '"></div><div class="campo"><label for="ed-slope">Slope</label><input id="ed-slope" inputmode="numeric" value="' + h(b.slope) + '"></div><div class="campo"><label for="ed-cal">Calificación</label><input id="ed-cal" inputmode="decimal" value="' + h(String(b.calificacion).replace('.', ',')) + '"></div></div>' +
       '<div class="tabla-caja"><table class="tj"><thead><tr><th>Hoyo</th><th>Par</th><th>Hcp</th><th>Yardas</th></tr></thead><tbody>' + filas + '</tbody></table></div>' +
+      htmlImagenes(b) +
       '<h2>Notas por hoyo</h2><p class="nota">Son suyas y quedan solo en este teléfono. Durante la ronda aparecen en cada hoyo.</p>' + notasEd +
       '<div class="campo"><label for="ed-enlace">Página de cada hoyo en el sitio del club (opcional)</label><input id="ed-enlace" inputmode="url" autocapitalize="off" placeholder="https://…/hoyo-{n}/" value="' + h(b.enlaceHoyo || '') + '"></div><p class="nota">Escriba {n} donde va el número del hoyo.</p>' +
       ui.errores.map(function(e){ return '<p class="error">' + h(e) + '</p>'; }).join('') +
@@ -407,6 +468,7 @@ function pintar(){
 }
 function pintarCapa(){
   var d = ui.dialogo, s = '';
+  if (ui.visor) s += htmlVisor();
   if (d) s += '<div class="velo"><div class="dialogo" role="alertdialog" aria-modal="true" aria-labelledby="dlg-t"><h2 id="dlg-t">' + h(d.titulo) + '</h2><p>' + h(d.texto) + '</p><div class="fila"><button type="button" class="btn sua" data-acc="dlg-no">' + h(d.no) + '</button><button type="button" class="btn ' + (d.peligro ? 'pel' : 'pri') + '" data-acc="dlg-si" id="dlg-si">' + h(d.si) + '</button></div></div></div>';
   if (ui.aviso) s += '<div class="aviso" role="status">' + h(ui.aviso) + '</div>';
   document.getElementById('capa').innerHTML = s;
@@ -472,7 +534,14 @@ var ACC = {
   },
   'restaurar-cancha': function(){ var id = ui.borrador.id, mias = notasDe(ui.borrador); CANCHAS_AAG.forEach(function(c){ if (c.id === id){ ui.borrador = copia(c); ui.borrador.notas = mias; } }); ui.errores = []; pintar(); avisar('Datos de la AAG repuestos. Toque Guardar cancha.'); },
   'borrar-cancha': function(){ var id = ui.borrador.id; if (S.canchas.length < 2) return avisar('Tiene que quedar al menos una cancha.');
-    preguntar('Borrar esta cancha', 'Se quita de la lista. Las rondas ya guardadas en ella no cambian.', 'Borrar', 'Cancelar', true, function(){ S.canchas = S.canchas.filter(function(c){ return c.id !== id; }); if (S.canchaSel === id) S.canchaSel = S.canchas[0].id; ui.editar = null; }); },
+    preguntar('Borrar esta cancha', 'Se quita de la lista. Las rondas ya guardadas en ella no cambian.', 'Borrar', 'Cancelar', true, function(){ imgQuitarCancha(id); S.canchas = S.canchas.filter(function(c){ return c.id !== id; }); if (S.canchaSel === id) S.canchaSel = S.canchas[0].id; ui.editar = null; }); },
+  'img-ver': function(b){ ui.visor = { c:b.dataset.c, k:b.dataset.k, ed:b.dataset.ed === '1', zoom:false }; pintarCapa(); var e = document.getElementById('visor-cerrar'); if (e) e.focus(); },
+  'img-cerrar': function(){ ui.visor = null; pintarCapa(); },
+  'img-zoom': function(){ ui.visor.zoom = !ui.visor.zoom; pintarCapa(); },
+  'img-cargar': function(b){ pedirArchivo({ c:b.dataset.c, k:b.dataset.k }); },
+  'img-hoyos': function(b){ pedirArchivo({ c:b.dataset.c, k:'hoyos' }); },
+  'img-quitar': function(){ var v = ui.visor; resguardarBorrador(); preguntar('Quitar esta imagen', 'Se borra de este teléfono. No se puede deshacer.', 'Quitar', 'Cancelar', true, function(){ imgQuitar(claveImg(v.c, v.k)); ui.visor = null; }); },
+  'img-quitar-todas': function(b){ var id = b.dataset.c; resguardarBorrador(); preguntar('Quitar todas las imágenes', 'Se borran de este teléfono el trazado y las imágenes de los hoyos de esta cancha. No se puede deshacer.', 'Quitar todas', 'Cancelar', true, function(){ imgQuitarCancha(id); }); },
   'dlg-no': function(){ ui.dialogo = null; pintarCapa(); },
   'dlg-si': function(){ var f = ui.dialogo.hacer; ui.dialogo = null; f(); cambio(); document.getElementById('vista').scrollTop = 0; },
   'cerrar-copia': function(){ pintarCapa(); }
@@ -485,6 +554,21 @@ document.addEventListener('input', function(e){
   var malo = S.indice != null && isNaN(S.indice);
   document.getElementById('err-indice').hidden = !malo; document.getElementById('btn-empezar').disabled = S.indice == null || malo; document.getElementById('previa').innerHTML = htmlPrevia();
 });
+document.getElementById('arch-img').addEventListener('change', function(e){
+  var d = ui.destinoImg, fs = Array.prototype.slice.call(e.target.files || []); if (!d || !fs.length) return;
+  if (d.k === 'hoyos'){ fs.sort(function(a, b){ return a.name.localeCompare(b.name, undefined, { numeric:true }) || a.lastModified - b.lastModified; }); fs = fs.slice(0, 18); } else fs = fs.slice(0, 1);
+  var hechas = 0, fallas = 0;
+  (function paso(i){
+    if (i >= fs.length){
+      pintar();
+      return avisar(IMG.volatil ? 'Este navegador no permitió guardarlas: se pierden al cerrar la app.' :
+        !hechas ? 'No se pudo leer ' + (fallas === 1 ? 'el archivo: elija una imagen.' : 'ninguno de los archivos: elija imágenes.') :
+        hechas + (hechas === 1 ? ' imagen guardada' : ' imágenes guardadas') + (d.k === 'hoyos' && hechas && hechas < 18 ? ', en los hoyos 1 a ' + fs.length : '') + (fallas ? '. ' + fallas + ' no se ' + (fallas === 1 ? 'pudo' : 'pudieron') + ' leer' : '') + '.');
+    }
+    if (fs.length > 1) avisar('Guardando imagen ' + (i + 1) + ' de ' + fs.length + '…');
+    reducir(fs[i]).then(function(b){ return imgPoner(claveImg(d.c, d.k === 'hoyos' ? i + 1 : d.k), b); }).then(function(){ hechas++; }, function(){ fallas++; }).then(function(){ paso(i + 1); });
+  })(0);
+});
 document.addEventListener('change', function(e){
   if (e.target.id === 'sel-cancha'){ S.canchaSel = e.target.value; guardar(); document.getElementById('previa').innerHTML = htmlPrevia(); }
   if (e.target.id === 'sel-pct'){ S.pct = Number(e.target.value); guardar(); document.getElementById('previa').innerHTML = htmlPrevia(); }
@@ -495,6 +579,7 @@ function arrancar(d){ var previo = d && d.S ? aceptar(d.S) : null; S = previo ||
 var caliente = window.claude && window.claude.hot;
 if (caliente && caliente.snapshot) caliente.snapshot(function(){ return { S:S }; });
 if (caliente && caliente.ready) caliente.ready(arrancar); else arrancar(caliente && caliente.data);
+abrirBD().then(cargarClaves).then(function(){ if (S && Object.keys(IMG.claves).length) pintar(); });
 
 /* Fuera de Claude (en GitHub Pages): funcionar sin señal y pedir que el teléfono no borre las rondas. */
 if ('serviceWorker' in navigator && /(\.github\.io|^localhost|^127\.0\.0\.1)$/.test(location.hostname)){
