@@ -40,7 +40,7 @@ button,input,select,textarea{font:inherit;color:inherit}
 .cab p{margin:0;color:var(--tinta2);font-size:14px;line-height:1.25;overflow-wrap:anywhere}
 main{flex:1;min-height:0;overflow-y:auto;padding:14px 16px 24px;display:flex;flex-direction:column;gap:14px;max-width:560px;width:100%;margin:0 auto}
 main>*{flex-shrink:0}
-.pie{display:grid;grid-template-columns:repeat(3,1fr);border-top:1px solid var(--linea);background:var(--hoja)}
+.pie{display:grid;grid-template-columns:repeat(4,1fr);border-top:1px solid var(--linea);background:var(--hoja)}
 .pie button{border:0;background:none;padding:12px 4px 14px;font:600 17px/1 var(--f-num);letter-spacing:.04em;text-transform:uppercase;color:var(--tinta2);border-top:3px solid transparent;cursor:pointer}
 .pie button[aria-current="page"]{color:var(--verde);border-top-color:var(--verde)}
 .panel{background:var(--hoja);border:1px solid var(--linea);border-radius:10px;padding:14px;display:flex;flex-direction:column;gap:12px}
@@ -99,6 +99,16 @@ main>*{flex-shrink:0}
 .pchips button[aria-pressed="true"]{background:var(--verde);border-color:var(--verde);color:var(--sobre-verde)}
 .estad{margin:0;font-size:14px;line-height:1.5;color:var(--tinta2)}
 .estad b{color:var(--tinta);font-weight:600}
+.secs{display:flex;flex-wrap:wrap;gap:6px}
+.secs button{border:1px solid var(--linea);background:var(--hoja);border-radius:999px;min-height:40px;padding:6px 14px;font:600 16px/1 var(--f-num);letter-spacing:.03em;text-transform:uppercase;color:var(--tinta2);cursor:pointer}
+.secs button[aria-pressed="true"]{background:var(--tinta);border-color:var(--tinta);color:var(--papel)}
+.tip{background:var(--hoja);border:1px solid var(--linea);border-left:4px solid var(--verde);border-radius:8px;padding:12px 14px;display:flex;flex-direction:column;gap:8px}
+.tip h3{margin:0;font:700 20px/1.15 var(--f-num);letter-spacing:.02em;text-transform:uppercase;text-wrap:balance}
+.tip p{margin:0;max-width:65ch;white-space:pre-wrap;overflow-wrap:anywhere}
+.tip .mio{font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--verde);font-weight:600}
+.lnk{align-self:flex-start;border:0;background:none;padding:4px 0;min-height:32px;color:var(--tinta2);font-size:14px;text-decoration:underline;cursor:pointer}
+.tj input.ancho{width:100%;min-width:118px;text-align:left;padding-left:8px;font:500 17px/1 var(--f-txt)}
+.tj button.x{border:0;background:none;color:var(--tinta2);font-size:20px;min-width:36px;min-height:36px;cursor:pointer}
 .tot{display:grid;grid-template-columns:repeat(4,1fr);border:1px solid var(--linea);border-radius:10px;background:var(--hoja);overflow:hidden}
 .tot div{padding:10px 4px;text-align:center;border-left:1px solid var(--linea);min-width:0}
 .tot div:first-child{border-left:0}
@@ -158,6 +168,7 @@ a.btn.sua{color:var(--tinta2)}
   <button type="button" data-acc="ir" data-v="ronda">Ronda</button>
   <button type="button" data-acc="ir" data-v="historial">Historial</button>
   <button type="button" data-acc="ir" data-v="canchas">Canchas</button>
+  <button type="button" data-acc="ir" data-v="ayuda">Ayuda</button>
 </nav>
 <div id="capa"></div>
 <input type="file" id="arch-img" accept="image/*" hidden>
@@ -264,7 +275,8 @@ var CANCHAS_AAG = [
 var CLAVE = 'golf-tarjeta-v1';
 var S, ui = { detalle:null, editar:null, borrador:null, errores:[], dialogo:null, aviso:'', restaurar:false };
 function copia(o){ return JSON.parse(JSON.stringify(o)); }
-function estadoInicial(){ return { v:1, indice:null, pct:100, canchaSel:CANCHAS_AAG[0].id, canchas:copia(CANCHAS_AAG), ronda:null, historial:[], vista:'ronda', modo:'hoyo' }; }
+function yardasIniciales(){ return PALOS.map(function(n){ return { palo:n, aire:'', total:'' }; }); }
+function estadoInicial(){ return { v:1, indice:null, pct:100, canchaSel:CANCHAS_AAG[0].id, canchas:copia(CANCHAS_AAG), ronda:null, historial:[], vista:'ronda', modo:'hoyo', ayudaSec:'estrategia', tips:{}, yardas:yardasIniciales(), apuntes:'' }; }
 function aceptar(d){ return d && d.v === 1 && Array.isArray(d.canchas) && Array.isArray(d.historial) ? Object.assign(estadoInicial(), d) : null; }
 function cargar(){ try { var t = localStorage.getItem(CLAVE); if (t){ var d = aceptar(JSON.parse(t)); if (d) return d; } } catch(e){} return estadoInicial(); }
 function guardar(){ try { localStorage.setItem(CLAVE, JSON.stringify(S)); } catch(e){} }
@@ -278,6 +290,10 @@ function notasDe(c){ if (!Array.isArray(c.notas) || c.notas.length !== 18){ c.no
 function enlaceHoyo(c, n){ var e = c && c.enlaceHoyo ? String(c.enlaceHoyo).trim() : ''; return /^https:\/\/[^\s"'<>]+$/.test(e) ? e.split('{n}').join(n) : ''; }
 /* Completa lo que le falte a las canchas guardadas por versiones anteriores de la app. */
 function normalizar(){
+  if (!S.tips || typeof S.tips !== 'object' || Array.isArray(S.tips)) S.tips = {};
+  if (!Array.isArray(S.yardas)) S.yardas = yardasIniciales();
+  S.yardas = S.yardas.filter(function(y){ return y && typeof y === 'object'; }).slice(0, 30).map(function(y){ return { palo:String(y.palo == null ? '' : y.palo).slice(0, 24), aire:String(y.aire == null ? '' : y.aire).slice(0, 4), total:String(y.total == null ? '' : y.total).slice(0, 4) }; });
+  if (typeof S.apuntes !== 'string') S.apuntes = '';
   if (S.ronda && (!Array.isArray(S.ronda.putts) || S.ronda.putts.length !== 18)){ S.ronda.putts = []; for (var k = 0; k < 18; k++) S.ronda.putts.push(null); }
   S.canchas.forEach(function(c){
     var n = notasDe(c); for (var i = 0; i < 18; i++) n[i] = typeof n[i] === 'string' ? n[i].slice(0, 300) : '';
@@ -494,13 +510,83 @@ function leerBorrador(){
   for (var i = 0; i < 18; i++){ b.par[i] = n('ed-par-' + i); b.hcp[i] = n('ed-hcp-' + i); var y = n('ed-yd-' + i); b.yardas[i] = isFinite(y) && y >= 0 ? Math.round(y) : 0; b.notas[i] = document.getElementById('ed-nota-' + i).value.slice(0, 300); }
 }
 
+/* ---------- Vista: ayuda ----------
+   Consejos generales de golf, redactados para esta app y pensados para un jugador diestro. Cada uno se puede editar;
+   lo que el jugador cambia, sus distancias y sus apuntes quedan solo en su teléfono. */
+var PALOS = ['Driver', 'Madera 3', 'Madera 5', 'Híbrido', 'Hierro 4', 'Hierro 5', 'Hierro 6', 'Hierro 7', 'Hierro 8', 'Hierro 9', 'Pitching wedge', 'Sand wedge'];
+var AYUDA = [
+  { id:'antes', t:'Antes de jugar', items:[
+    ['calentar', 'Calentamiento', 'Mueva el cuerpo antes de pegar: hombros, cadera y muñecas. Empiece con wedges a medio swing, siga con un hierro medio y termine con el palo que va a usar en el tee del 1. Pocas pelotas y sin apuro.'],
+    ['putting', 'Putting green', 'Tire primero putts largos, para tomarle la velocidad al green del día. Cierre con cuatro o cinco putts cortos embocados, así se lleva la sensación de meterla.'],
+    ['plan', 'Plan de la ronda', 'Decida de antemano en qué hoyos va a jugar seguro. Mire en la tarjeta dónde recibe golpes: en esos hoyos el bogey es un buen resultado.'] ] },
+  { id:'estrategia', t:'Estrategia', items:[
+    ['blanco', 'Elegir el blanco', 'Apunte al lado ancho del fairway y al centro del green. A la bandera se le tira solo con un palo corto y sin problemas alrededor.'],
+    ['dogleg', 'Dogleg', 'Juegue a la parte ancha, del lado de afuera de la curva. Corte la esquina solo si está seguro de pasarla de aire. A veces el palo de salida correcto no es el driver, sino el que no se pasa del fairway.'],
+    ['par3', 'Pares 3', 'Use siempre tee. Tome un palo que llegue al centro del green sin forzar, y olvídese de la bandera si está cerca de un bunker o del borde.'],
+    ['error', 'Después de un mal tiro', 'Lo primero es volver al fairway por el camino más simple, aunque sea de costado. El golpe que arruina la tarjeta es el segundo error, el que se pega apurado para recuperar el primero.'],
+    ['entrepalos', 'Entre dos palos', 'Tome el más largo, acorte el agarre un par de centímetros y haga un swing tranquilo. Lo habitual es quedarse corto, no pasarse.'],
+    ['viento', 'Viento', 'En contra: un palo más y swing suave, porque pegar fuerte le da más altura y más desvío. A favor: la pelota rueda más al caer. De costado: apunte del lado del que viene y deje que la traiga.'] ] },
+  { id:'golpes', t:'Golpes', items:[
+    ['driver', 'Driver', 'Tee alto, pelota a la altura del talón izquierdo y la sensación de barrerla subiendo. La distancia sale del ritmo y del contacto en el centro de la cara, no de la fuerza.'],
+    ['subida', 'Pelota en subida', 'Sale alta y corta: tome un palo más. Acomode los hombros a la pendiente, juegue la pelota un poco más adelante y apunte algo a la derecha, porque tiende a irse a la izquierda.'],
+    ['bajada', 'Pelota en bajada', 'Sale baja y rueda más. Hombros con la pendiente, peso en el pie de abajo, pelota un poco más atrás, y siga la pendiente con el palo después del impacto. Apunte algo a la izquierda.'],
+    ['alta', 'Pelota más alta que los pies', 'Agarre el palo más corto y párese más erguido. Tiende a irse a la izquierda: apunte a la derecha.'],
+    ['baja', 'Pelota más baja que los pies', 'Flexione más las rodillas, agarre el palo del extremo y mantenga la postura hasta el final. Tiende a irse a la derecha: apunte a la izquierda.'],
+    ['rough', 'Rough', 'Mire primero cómo está apoyada. Si está hundida, use un palo con más loft, agarre firme y ataque la pelota de arriba hacia abajo. El objetivo es salir, no llegar.'],
+    ['recuperar', 'Entre los árboles', 'Elija la salida más ancha, no la más directa. Palo con poco loft, pelota atrás, manos adelante y swing corto: una pelota baja que ruede hasta el fairway.'],
+    ['cien', 'Menos de 100 yardas', 'Regule la distancia con el largo del swing, no frenando el palo. Swing más corto, el mismo ritmo y aceleración pareja hasta un final completo.'],
+    ['green', 'Alrededor del green', 'Elija el tiro más simple que sirva: putt si se puede; si no, un approach rodado con hierro 9 o pitching; el tiro alto solo si hay que pasar algo por arriba. Fije el punto donde tiene que picar la pelota, no el hoyo.'],
+    ['bunker', 'Bunker del green', 'Cara del palo abierta, pies apenas abiertos y bien afirmados, peso en el pie izquierdo. Péguele a la arena unos dedos antes de la pelota y no frene: el palo tiene que salir de la arena. No se puede apoyar el palo en la arena antes de pegar.'],
+    ['bunkerfw', 'Bunker de fairway', 'Si el borde es alto, primero asegúrese de salir. Un palo más, pies firmes, poca acción de piernas y contacto con la pelota antes que con la arena.'] ] },
+  { id:'putt', t:'Putt', items:[
+    ['caida', 'Leer la caída', 'Mire el putt desde atrás de la pelota y desde el lado más bajo. Piense hacia dónde correría el agua. En los últimos metros la pelota va más despacio y la caída se nota más.'],
+    ['pelo', 'El pelo del green', 'Si el pasto se ve claro y brillante, lo tiene a favor y la pelota corre más. Si se ve oscuro y opaco, lo tiene en contra y frena.'],
+    ['largo', 'Putt largo', 'Piense en la velocidad antes que en la línea. Imagine un círculo de un metro alrededor del hoyo y propóngase dejarla adentro. Haga los swings de práctica mirando el hoyo.'],
+    ['corto', 'Putt corto', 'Elija un punto a pocos centímetros delante de la pelota y hágala pasar por ahí. Golpe firme, cabeza quieta, y espere a oírla caer antes de mirar.'] ] },
+  { id:'corregir', t:'Corregir', items:[
+    ['slice', 'Slice: se va a la derecha', 'Revise primero el grip: gire la mano izquierda un poco hacia la derecha, hasta ver dos o tres nudillos. Controle que los pies y los hombros no apunten a la izquierda del blanco. Sienta que el palo llega a la pelota desde adentro.'],
+    ['hook', 'Hook: se va a la izquierda', 'Gire la mano izquierda un poco hacia la izquierda en el grip. Controle que no esté apuntando a la derecha del blanco ni con la pelota muy atrás. Siga girando el cuerpo hacia el blanco: si el cuerpo se frena, las manos cierran la cara.'],
+    ['shank', 'Shank: sale de costado', 'Suele pasar cuando el peso se va a la punta de los pies y el palo se aleja del cuerpo. Párese con el peso en el medio del pie, afloje la presión del grip y busque pegarle con la punta del palo.'],
+    ['gordo', 'Pego el piso antes', 'El peso quedó atrás. Llévelo al pie izquierdo en el impacto y termine con el pecho mirando al blanco. Ayuda un swing de práctica rozando el pasto delante de la pelota.'],
+    ['topeo', 'Topeo la pelota', 'Se levantó antes de tiempo. Mantenga la flexión de las rodillas y la inclinación del cuerpo hasta después del impacto, y deje que el loft del palo levante la pelota.'] ] },
+  { id:'cabeza', t:'Cabeza', items:[
+    ['rutina', 'Rutina antes de cada tiro', 'Siempre la misma: elija el blanco y el palo parado detrás de la pelota, haga un swing de práctica sintiendo el tiro, párese y pegue sin demorar. Las dudas se resuelven antes de pararse.'],
+    ['malhoyo', 'Después de un mal hoyo', 'Se terminó cuando salió del green. Respire hondo camino al tee siguiente y arranque con el tiro más seguro que tenga, no con uno que busque recuperar golpes.'],
+    ['nada', 'Cuando nada sale', 'Simplifique: swing de tres cuartos, el palo en el que más confía y blanco al centro. Juegue para bogey y sume puntos de a uno. Una ronda mala también se juega hasta el final.'],
+    ['bien', 'Cuando viene muy bien', 'No haga cuentas de lo que falta. El mismo paso al caminar, la misma rutina y el plan que lo trajo hasta acá. El hoyo que está jugando es el único que puede resolver.'],
+    ['final', 'Al terminar', 'Anote dos cosas que hizo bien y una para practicar. Los putts y los greens en regulación de la tarjeta le muestran por dónde se fueron los golpes.'] ] }
+];
+function vistaAyuda(){
+  var sec = S.ayudaSec, actual = null, chips = '';
+  AYUDA.forEach(function(a){ if (a.id === sec) actual = a; });
+  if (!actual && sec !== 'yardas' && sec !== 'apuntes'){ actual = AYUDA[1]; sec = actual.id; }
+  AYUDA.map(function(a){ return [a.id, a.t]; }).concat([['yardas', 'Mis yardas'], ['apuntes', 'Mis apuntes']]).forEach(function(x){ chips += '<button type="button" data-acc="ayuda-sec" data-s="' + x[0] + '" aria-pressed="' + (x[0] === sec) + '">' + x[1] + '</button>'; });
+  var cuerpo = '';
+  if (sec === 'yardas'){
+    cuerpo = '<section class="panel"><h2>Mis yardas</h2><p class="nota">Anote cuánto pega con cada palo: de aire, hasta donde pica, y total, con lo que rueda. Se guarda solo en este teléfono, mientras escribe.</p>' +
+      '<div class="tabla-caja"><table class="tj"><thead><tr><th>Palo</th><th>Aire</th><th>Total</th><th></th></tr></thead><tbody>' +
+      S.yardas.map(function(y, i){ return '<tr><td><input class="ancho" id="yd-palo-' + i + '" maxlength="24" value="' + h(y.palo) + '" aria-label="Palo ' + (i + 1) + '"></td><td><input id="yd-aire-' + i + '" inputmode="numeric" maxlength="4" value="' + h(y.aire) + '" aria-label="Yardas de aire con ' + h(y.palo) + '"></td><td><input id="yd-total-' + i + '" inputmode="numeric" maxlength="4" value="' + h(y.total) + '" aria-label="Yardas totales con ' + h(y.palo) + '"></td><td><button type="button" class="x" data-acc="yd-quitar" data-i="' + i + '" aria-label="Quitar ' + h(y.palo) + '">✕</button></td></tr>'; }).join('') +
+      '</tbody></table></div><button type="button" class="btn" data-acc="yd-agregar"' + (S.yardas.length >= 30 ? ' disabled' : '') + '>Agregar palo</button></section>';
+  } else if (sec === 'apuntes'){
+    cuerpo = '<section class="panel"><h2>Mis apuntes</h2><div class="campo"><label for="txt-apuntes">Lo que quiera tener a mano en la cancha. Se guarda solo en este teléfono, mientras escribe.</label><textarea id="txt-apuntes" rows="12" maxlength="4000">' + h(S.apuntes) + '</textarea></div></section>';
+  } else {
+    cuerpo = actual.items.map(function(it){
+      var id = actual.id + '-' + it[0], mio = typeof S.tips[id] === 'string', texto = mio ? S.tips[id] : it[2];
+      if (ui.tipEdit === id) return '<article class="tip"><h3>' + h(it[1]) + '</h3><div class="campo"><label for="txt-tip">Su versión de este consejo</label><textarea id="txt-tip" rows="6" maxlength="600">' + h(texto) + '</textarea></div><div class="fila"><button type="button" class="btn sua ch" data-acc="tip-cancelar">Cancelar</button>' + (mio ? '<button type="button" class="btn sua ch" data-acc="tip-original" data-id="' + id + '">Texto original</button>' : '') + '<button type="button" class="btn pri ch" data-acc="tip-guardar" data-id="' + id + '">Guardar</button></div></article>';
+      return '<article class="tip"><h3>' + h(it[1]) + '</h3>' + (mio ? '<span class="mio">Editado por usted</span>' : '') + '<p>' + h(texto) + '</p><button type="button" class="lnk" data-acc="tip-editar" data-id="' + id + '">Editar</button></article>';
+    }).join('') + '<p class="nota">Consejos generales, pensados para un jugador diestro. Ajústelos a lo que le enseñe su profesor: cada uno se puede editar.</p>';
+  }
+  return '<nav class="secs" aria-label="Temas de ayuda">' + chips + '</nav>' + cuerpo;
+}
+function textoOriginalTip(id){ var r = null; AYUDA.forEach(function(a){ a.items.forEach(function(it){ if (a.id + '-' + it[0] === id) r = it[2]; }); }); return r; }
+
 /* ---------- Pintado, diálogos y avisos ---------- */
 function pintar(){
   var v = S.vista, m = document.getElementById('vista');
-  m.innerHTML = v === 'historial' ? vistaHistorial() : v === 'canchas' ? vistaCanchas() : S.ronda ? vistaRonda() : vistaNueva();
+  m.innerHTML = v === 'historial' ? vistaHistorial() : v === 'canchas' ? vistaCanchas() : v === 'ayuda' ? vistaAyuda() : S.ronda ? vistaRonda() : vistaNueva();
   document.querySelectorAll('.pie button').forEach(function(b){ if (b.dataset.v === v) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); });
   var r = S.ronda;
-  document.getElementById('cab-sub').textContent = v === 'ronda' && r ? r.nombre + ' · ' + fecha(r.fecha) + ' · Juego ' + textoJuego(r.hJuego) : v === 'historial' ? 'Rondas guardadas en este teléfono' : v === 'canchas' ? 'Datos de las tarjetas' : 'Golpes, neto y Stableford';
+  document.getElementById('cab-sub').textContent = v === 'ronda' && r ? r.nombre + ' · ' + fecha(r.fecha) + ' · Juego ' + textoJuego(r.hJuego) : v === 'historial' ? 'Rondas guardadas en este teléfono' : v === 'canchas' ? 'Datos de las tarjetas' : v === 'ayuda' ? 'Consejos, sus yardas y sus apuntes' : 'Golpes, neto y Stableford';
   pintarCapa();
 }
 function pintarCapa(){
@@ -528,7 +614,7 @@ function textoRonda(r){ var t = resumenRonda(r);
 /* ---------- Acciones ---------- */
 function cambio(){ guardar(); pintar(); }
 var ACC = {
-  ir: function(b){ S.vista = b.dataset.v; ui.detalle = null; ui.editar = null; ui.restaurar = false; cambio(); document.getElementById('vista').scrollTop = 0; },
+  ir: function(b){ S.vista = b.dataset.v; ui.detalle = null; ui.editar = null; ui.restaurar = false; ui.tipEdit = null; cambio(); document.getElementById('vista').scrollTop = 0; },
   empezar: function(){
     var c = cancha(S.canchaSel); if (S.indice == null || isNaN(S.indice)) return;
     var pt = parTotal(c), hc = handicapCancha(S.indice, c.slope, c.calificacion, pt), vacio = []; for (var i = 0; i < 18; i++) vacio.push(null);
@@ -561,13 +647,13 @@ var ACC = {
   volver: function(){ ui.detalle = null; pintar(); },
   'copiar-ronda': function(){ S.historial.forEach(function(r){ if (r.id === ui.detalle) copiar(textoRonda(r), 'Resumen copiado.'); }); },
   'borrar-ronda': function(){ preguntar('Borrar esta ronda', 'Se elimina del historial de este teléfono. No se puede deshacer.', 'Borrar', 'Cancelar', true, function(){ S.historial = S.historial.filter(function(r){ return r.id !== ui.detalle; }); ui.detalle = null; }); },
-  'copiar-respaldo': function(){ copiar(JSON.stringify({ app:'golf-tarjeta', v:1, indice:S.indice, pct:S.pct, canchas:S.canchas, historial:S.historial }), 'Respaldo copiado. Péguelo en un lugar seguro.'); },
+  'copiar-respaldo': function(){ copiar(JSON.stringify({ app:'golf-tarjeta', v:1, indice:S.indice, pct:S.pct, canchas:S.canchas, historial:S.historial, tips:S.tips, yardas:S.yardas, apuntes:S.apuntes }), 'Respaldo copiado. Péguelo en un lugar seguro.'); },
   'abrir-restaurar': function(){ ui.restaurar = !ui.restaurar; pintar(); },
   restaurar: function(){
     var d = null; try { d = JSON.parse(document.getElementById('txt-respaldo').value); } catch(e){}
     if (!d || d.app !== 'golf-tarjeta' || !Array.isArray(d.canchas) || !Array.isArray(d.historial) || d.canchas.some(function(c){ return validarCancha(c).length; })) { document.getElementById('err-respaldo').hidden = false; return; }
     preguntar('Restaurar el respaldo', 'Reemplaza las ' + S.historial.length + ' rondas y las canchas de este teléfono por las ' + d.historial.length + ' rondas del respaldo.', 'Restaurar', 'Cancelar', true,
-      function(){ S.historial = d.historial; S.canchas = d.canchas; if (typeof d.indice === 'number') S.indice = d.indice; S.canchaSel = d.canchas[0].id; normalizar(); ui.restaurar = false; });
+      function(){ S.historial = d.historial; S.canchas = d.canchas; if (typeof d.indice === 'number') S.indice = d.indice; if (d.tips) S.tips = d.tips; if (Array.isArray(d.yardas)) S.yardas = d.yardas; if (typeof d.apuntes === 'string') S.apuntes = d.apuntes; S.canchaSel = d.canchas[0].id; normalizar(); ui.restaurar = false; });
   },
   editar: function(b){ ui.editar = b.dataset.id; ui.borrador = copia(cancha(b.dataset.id)); notasDe(ui.borrador); ui.errores = []; pintar(); document.getElementById('vista').scrollTop = 0; },
   'nueva-cancha': function(){ var p = [], hc = [], y = [], nn = []; for (var i = 0; i < 18; i++){ p.push(4); hc.push(''); y.push(''); nn.push(''); } ui.editar = 'nueva'; ui.borrador = { id:'c' + Date.now(), nombre:'', tee:'Blanco', slope:113, calificacion:70, par:p, hcp:hc, yardas:y, notas:nn, enlaceHoyo:'' }; ui.errores = []; pintar(); document.getElementById('vista').scrollTop = 0; },
@@ -587,6 +673,15 @@ var ACC = {
   'img-hoyos': function(b){ pedirArchivo({ c:b.dataset.c, k:'hoyos' }); },
   'img-quitar': function(){ var v = ui.visor; resguardarBorrador(); preguntar('Quitar esta imagen', 'Se borra de este teléfono. No se puede deshacer.', 'Quitar', 'Cancelar', true, function(){ imgQuitar(claveImg(v.c, v.k)); ui.visor = null; }); },
   'img-quitar-todas': function(b){ var id = b.dataset.c; resguardarBorrador(); preguntar('Quitar todas las imágenes', 'Se borran de este teléfono el trazado y las imágenes de los hoyos de esta cancha. No se puede deshacer.', 'Quitar todas', 'Cancelar', true, function(){ imgQuitarCancha(id); }); },
+  'ayuda-sec': function(b){ S.ayudaSec = b.dataset.s; ui.tipEdit = null; cambio(); },
+  'tip-editar': function(b){ ui.tipEdit = b.dataset.id; pintar(); var e = document.getElementById('txt-tip'); if (e){ e.focus(); e.scrollIntoView({ block:'center' }); } },
+  'tip-cancelar': function(){ ui.tipEdit = null; pintar(); },
+  'tip-guardar': function(b){ var id = b.dataset.id, v = document.getElementById('txt-tip').value.trim().slice(0, 600); if (v && v !== textoOriginalTip(id)) S.tips[id] = v; else delete S.tips[id]; ui.tipEdit = null; cambio(); avisar('Consejo guardado.'); },
+  'tip-original': function(b){ delete S.tips[b.dataset.id]; ui.tipEdit = null; cambio(); avisar('Volvió el texto original.'); },
+  'yd-agregar': function(){ if (S.yardas.length >= 30) return; S.yardas.push({ palo:'', aire:'', total:'' }); cambio(); var e = document.getElementById('yd-palo-' + (S.yardas.length - 1)); if (e) e.focus(); },
+  'yd-quitar': function(b){ var i = Number(b.dataset.i), y = S.yardas[i]; if (!y) return;
+    if (!y.palo && !y.aire && !y.total){ S.yardas.splice(i, 1); return cambio(); }
+    preguntar('Quitar este palo', 'Se borra «' + (y.palo || 'sin nombre') + '» de su tabla de yardas.', 'Quitar', 'Cancelar', true, function(){ S.yardas.splice(i, 1); }); },
   'dlg-no': function(){ ui.dialogo = null; pintarCapa(); },
   'dlg-si': function(){ var f = ui.dialogo.hacer; ui.dialogo = null; f(); cambio(); document.getElementById('vista').scrollTop = 0; },
   'cerrar-copia': function(){ pintarCapa(); }
@@ -594,6 +689,9 @@ var ACC = {
 document.addEventListener('click', function(e){ var b = e.target.closest('[data-acc]'); if (b && !b.disabled && ACC[b.dataset.acc]) ACC[b.dataset.acc](b); });
 document.addEventListener('input', function(e){
   if (e.target.id === 'nota-hoyo'){ var c = S.ronda && canchaExacta(S.ronda.canchaId); if (c){ notasDe(c)[S.ronda.hoyo] = e.target.value.slice(0, 300); guardar(); } return; }
+  var my = /^yd-(palo|aire|total)-(\d+)$/.exec(e.target.id);
+  if (my){ var fila = S.yardas[Number(my[2])]; if (fila){ var lim = my[1] === 'palo' ? e.target.value.slice(0, 24) : e.target.value.replace(/[^0-9]/g, '').slice(0, 4); if (lim !== e.target.value) e.target.value = lim; fila[my[1]] = lim; guardar(); } return; }
+  if (e.target.id === 'txt-apuntes'){ S.apuntes = e.target.value.slice(0, 4000); guardar(); return; }
   if (e.target.id !== 'inp-indice') return;
   ui.indiceTexto = e.target.value; S.indice = leerIndice(e.target.value); guardar();
   var malo = S.indice != null && isNaN(S.indice);
