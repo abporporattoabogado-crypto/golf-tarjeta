@@ -1,1 +1,27 @@
-# golf-tarjeta
+# Tarjeta de golf
+
+App web para el celular que lleva la tarjeta de una ronda de golf: se cargan los golpes hoyo por hoyo y calcula el hándicap de juego, el neto y los puntos Stableford.
+
+- **Uso:** https://abporporattoabogado-crypto.github.io/golf-tarjeta/
+- **Sin señal:** después de abrirla una vez con conexión, funciona sin internet.
+- **Datos:** las rondas se guardan solo en el teléfono donde se cargan. No se envían a ningún lado.
+
+## Canchas precargadas
+
+Córdoba Golf Club (Villa Allende), Valle del Golf, Ascochinga (C. F. Aérea), La Cumbre Golf Club, Alta Gracia Golf Club y El Potrerillo de Larreta.
+
+Par, hándicap de cada hoyo, yardas, slope y calificación corresponden al tee Blanco según la app Matriculados de la Asociación Argentina de Golf al 17/12/2026. Si un club cambia su tarjeta, se corrige desde la sección Canchas de la app.
+
+## Cálculo
+
+- Hándicap de cancha = índice × slope ÷ 113 + (calificación − par).
+- Hándicap de juego = hándicap de cancha × porcentaje de la modalidad, redondeado.
+- Los golpes se reparten por el hándicap de cada hoyo (1 = el más difícil).
+- Stableford: 2 puntos por el par neto, uno más por cada golpe menos, nunca menos de cero.
+
+## Archivos
+
+- `index.html`: toda la app.
+- `sw.js`: la deja guardada en el teléfono. Al cambiar la app hay que subir el número de `VERSION`.
+- `manifest.webmanifest` e íconos: para instalarla en la pantalla de inicio.
+- `pruebas/logica.cjs`: comprobación de los cálculos (`node pruebas/logica.cjs`).
