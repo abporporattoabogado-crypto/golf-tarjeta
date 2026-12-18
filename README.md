@@ -18,9 +18,13 @@ Par, hándicap de cada hoyo, yardas, slope y calificación corresponden al tee B
 - **Imágenes propias:** cada jugador puede cargar desde su galería una imagen por hoyo y una del trazado de cada cancha. Se guardan solo en su teléfono; este repositorio no contiene ninguna.
 - **Notas propias:** cada jugador puede escribir sus notas por hoyo en cualquier cancha. Quedan solo en su teléfono.
 
-## Ayuda
+## Caddie
 
 Consejos generales de golf ordenados por situación (antes de jugar, estrategia, golpes, putt, corregir errores y manejo mental), redactados para esta app y pensados para un jugador diestro. Cada jugador puede editar cualquier consejo, cargar la distancia que pega con cada palo y escribir sus apuntes; eso queda solo en su teléfono.
+
+## Más
+
+Manual de uso por temas, escrito en lenguaje simple y con los nombres de los botones tal como se ven en la app. También están ahí la copia de seguridad (copiar y restaurar el respaldo de texto) y la versión de la app.
 
 ## Cálculo
 

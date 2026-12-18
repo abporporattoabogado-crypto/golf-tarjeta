@@ -48,7 +48,7 @@ button{-webkit-tap-highlight-color:transparent}
 .cab p{margin:0;color:var(--tinta2);font-size:13.5px;line-height:1.3;overflow-wrap:anywhere}
 main{flex:1;min-height:0;overflow-y:auto;padding:6px 16px 24px;display:flex;flex-direction:column;gap:14px;max-width:560px;width:100%;margin:0 auto}
 main>*{flex-shrink:0}
-.pie{display:grid;grid-template-columns:repeat(4,1fr);background:var(--hoja);border-top:1px solid var(--linea);padding:6px 6px calc(8px + env(safe-area-inset-bottom,0px))}
+.pie{display:grid;grid-template-columns:repeat(5,1fr);background:var(--hoja);border-top:1px solid var(--linea);padding:6px 6px calc(8px + env(safe-area-inset-bottom,0px))}
 .pie button{border:0;background:none;padding:2px;display:flex;flex-direction:column;align-items:center;gap:3px;font:600 12px/1.1 var(--f-txt);color:var(--tinta2);cursor:pointer}
 .pie .ic{width:58px;height:30px;padding:4px 17px;border-radius:999px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .pie button[aria-current="page"]{color:var(--verde)}
@@ -184,7 +184,18 @@ table.tj{border-collapse:collapse;width:100%;font:500 16px/1 var(--f-num);font-v
 .visor-img img{display:block;width:100%;height:100%;object-fit:contain}
 .visor-img.zoom img{width:220%;height:auto}
 
-/* Ayuda */
+/* Más: manual de uso */
+.manual{display:flex;flex-direction:column}
+.man{border-top:1px solid var(--linea)}
+.man:first-child{border-top:0}
+.man summary{list-style:none;cursor:pointer;position:relative;padding:14px 30px 14px 0;font:600 16px/1.3 var(--f-txt)}
+.man summary::-webkit-details-marker{display:none}
+.man summary::after{content:'';position:absolute;right:6px;top:50%;width:8px;height:8px;border-right:2px solid var(--tinta2);border-bottom:2px solid var(--tinta2);transform:translateY(-70%) rotate(45deg)}
+.man[open] summary::after{transform:translateY(-30%) rotate(-135deg)}
+.man ol,.man ul{margin:0 0 12px;padding-left:22px;display:flex;flex-direction:column;gap:7px;max-width:65ch}
+.man p{margin:0 0 12px;max-width:65ch}
+.man p.nota{margin-bottom:14px}
+/* Caddie */
 .secs{display:flex;flex-wrap:wrap;gap:6px}
 .secs button{border:0;background:var(--hundido);border-radius:999px;min-height:40px;padding:6px 15px;font:600 14.5px/1 var(--f-txt);color:var(--tinta2);cursor:pointer}
 .secs button[aria-pressed="true"]{background:var(--verde);color:var(--sobre-verde)}
@@ -215,7 +226,8 @@ table.tj{border-collapse:collapse;width:100%;font:500 16px/1 var(--f-num);font-v
   <button type="button" data-acc="ir" data-v="ronda"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 21V4"/><path d="M7 4l10.5 3.6L7 11.2"/><path d="M4 21h8"/></svg><span>Ronda</span></button>
   <button type="button" data-acc="ir" data-v="historial"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3.2 2"/></svg><span>Historial</span></button>
   <button type="button" data-acc="ir" data-v="canchas"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-6.5-5.7-6.5-10.6a6.5 6.5 0 1 1 13 0C18.5 15.3 12 21 12 21z"/><circle cx="12" cy="10.4" r="2.3"/></svg><span>Canchas</span></button>
-  <button type="button" data-acc="ir" data-v="ayuda"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6.6C10 5.2 7.4 4.8 4.5 5.1v13c2.9-.3 5.5.1 7.5 1.5 2-1.4 4.600-1.8 7.5-1.5v-13C16.600 4.800 14 5.200 12 6.600z"/><path d="M12 6.600v13"/></svg><span>Ayuda</span></button>
+  <button type="button" data-acc="ir" data-v="ayuda"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M8.5 9.500h7V19a2 2 0 0 1-2 2h-3a2 2 0 0 1-2-2z"/><path d="M8.500 14h7"/><path d="M10.300 9.500V4.200H8.600M13.700 9.500V3h1.800M12 9.500V6"/></svg><span>Caddie</span></button>
+  <button type="button" data-acc="ir" data-v="mas"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="5.500" cy="12" r="1.300"/><circle cx="12" cy="12" r="1.300"/><circle cx="18.500" cy="12" r="1.300"/></svg><span>Más</span></button>
 </nav>
 <div id="capa"></div>
 <input type="file" id="arch-img" accept="image/*" hidden>
@@ -742,10 +754,43 @@ function vistaHistorial(){
   var lista = S.historial.length ? S.historial.map(function(r){ var t = resumenRonda(r);
     return '<button type="button" class="item" data-acc="ver" data-id="' + h(r.id) + '"><span class="a"><b>' + h(r.nombre) + '</b><span>' + fecha(r.fecha) + (t.completa ? '' : ' · ' + t.jugados + ' hoyos') + (modalidadDe(r) === 'medal' ? '' : ' · ' + h(textoModalidad(r))) + '</span></span><span class="b num">' + (t.conGolpes ? t.golpes : '–') + '<small>Neto ' + (t.conGolpes ? t.neto : '–') + ' · ' + t.puntos + ' pts' + (t.conPutts ? ' · ' + t.putts + ' putts' : '') + '</small></span></button>'; }).join('')
     : '<section class="panel"><h2>Sin rondas guardadas</h2><p class="nota">Cuando termine una ronda va a aparecer acá, con su tarjeta completa.</p></section>';
-  var resp = '<section class="panel"><h2>Copia de seguridad</h2><p class="nota">Las rondas se guardan solo en este teléfono. Copie el respaldo cada tanto y péguelo en un lugar seguro, por ejemplo en una nota o un correo a usted mismo.</p>' +
+  return lista + '<p class="nota">Las rondas se guardan solo en este teléfono. La copia de seguridad está en «Más».</p>';
+}
+
+/* ---------- Vista: más ----------
+   Manual de uso, copia de seguridad y versión. El manual nombra los botones tal como se ven en la app. */
+var APP_V = '10 · 18/12/2026';
+var MANUAL = [
+  { t:'Empezar una ronda', pasos:['Toque «Ronda».', 'Elija la cancha. Si tiene varios tees, elija el «Tee de salida».', 'Escriba su índice (HI). La app lo recuerda para la próxima vez.', 'Elija el porcentaje del hándicap. Si no sabe cuál va, deje 100 %.', 'Elija la modalidad y toque «Empezar ronda».'],
+    nota:'El número grande es su hándicap de juego para esa cancha y ese tee.' },
+  { t:'Anotar un hoyo', pasos:['Toque la cantidad de golpes que hizo. Si hizo más de los que se ven, toque «+1» hasta llegar.', 'Si levantó la pelota, toque «Levanté».', 'Toque cuántos putts hizo. Los putts ya están dentro de los golpes: no se suman.', 'Toque «Siguiente» para pasar al otro hoyo. También puede tocar el número de cualquier hoyo en la fila de arriba.'],
+    nota:'«Borrar» limpia lo cargado en ese hoyo. Todo se guarda solo, no hace falta ningún botón de guardar.' },
+  { t:'Ver cómo va la ronda', puntos:['Arriba, toque «Tarjeta» para ver los 18 hoyos juntos y «Hoyo por hoyo» para volver.', 'Debajo hay cuatro números: golpes, sobre par, neto y puntos Stableford.', 'En la tarjeta, un círculo es bajo el par y un cuadrado es sobre el par.', 'Si anota los putts, la app cuenta cuántos lleva, los tres putts y los greens en regulación.'] },
+  { t:'Jugar un match contra un rival', pasos:['En «Nueva ronda», elija la modalidad «Match play contra un rival».', 'Escriba el nombre del rival y su hándicap de juego. Si solo sabe su índice, cambie «Dato del rival» a «Índice (HI)».', 'La app le dice quién da golpes y en qué hoyos.', 'En cada hoyo anote sus golpes y los del rival. Si el hoyo se concedió, toque «Gané», «Empaté» o «Perdí».'],
+    nota:'Arriba ve cómo va el partido. Si levanta la pelota, pierde el hoyo. Cuando el partido ya está definido, los hoyos que siga jugando no cuentan para el match, pero sí para su tarjeta. Con la ronda empezada no se puede cambiar la modalidad ni el rival.' },
+  { t:'Jugar contra el par', puntos:['En «Nueva ronda», elija la modalidad «Contra el par». No hace falta rival.', 'En cada hoyo la app compara su neto con el par: con menos gana el hoyo, con igual lo empata y con más lo pierde.', 'Arriba ve la cuenta: hoyos ganados menos hoyos perdidos.'] },
+  { t:'Terminar la ronda y verla después', pasos:['Al final, baje y toque «Terminar ronda». Queda guardada en «Historial».', 'En «Historial», toque una ronda para ver su tarjeta.', 'Ahí puede tocar «Copiar resumen» para mandarla por mensaje, o «Borrar» para eliminarla.'],
+    nota:'«Descartar» borra la ronda en curso sin guardarla. No se puede deshacer.' },
+  { t:'Canchas y tees', puntos:['En «Canchas», toque una cancha para ver o corregir sus datos.', 'Cada tee tiene su slope, su calificación y sus yardas. Con «Agregar otro tee» suma uno nuevo.', '«Agregar cancha» crea una cancha nueva: hay que cargar el par y el hándicap de los 18 hoyos.', '«Volver a los datos de la AAG» repone los datos originales y conserva sus notas.'],
+    nota:'Los datos vienen de la app Matriculados de la AAG. Si el club cambia la tarjeta, corríjala acá. Las rondas ya guardadas no cambian.' },
+  { t:'Notas e imágenes de cada hoyo', puntos:['Notas: en «Canchas», dentro de la cancha, escriba una nota para cada hoyo. También puede hacerlo durante la ronda con «Agregar notas».', 'Imágenes: en «Canchas», dentro de la cancha, toque un casillero para cargar la imagen de ese hoyo desde la galería. Con «Cargar los 18 hoyos juntos» las elige todas de una vez.', 'Durante la ronda, toque «Imagen del hoyo» o «Trazado» para verlas.'],
+    nota:'Las imágenes quedan solo en este teléfono y no entran en la copia de seguridad.' },
+  { t:'Caddie', puntos:['Son consejos cortos por tema, para refrescar la memoria en la cancha.', '«Editar» le deja cambiar un consejo por lo que le enseñó su profesor. «Texto original» lo repone.', 'En «Mis yardas» anote cuánto pega con cada palo.', 'En «Mis apuntes» escriba lo que quiera tener a mano.'] },
+  { t:'Copia de seguridad', pasos:['En esta pantalla, toque «Copiar respaldo».', 'Pegue ese texto en un lugar seguro: una nota o un correo a usted mismo.', 'Para recuperarlo, toque «Restaurar», pegue el texto y toque «Restaurar este respaldo».'],
+    nota:'Guarda rondas, canchas, tees, notas, consejos editados, yardas y apuntes. No guarda las imágenes. Hágala cada tanto: si se borra la app o cambia de teléfono, es la única forma de recuperar sus rondas.' },
+  { t:'Sin señal, instalación y versiones nuevas', puntos:['La app funciona sin señal después de haberla abierto con señal al menos una vez.', 'Para instalarla en Android, ábrala en Chrome, toque los tres puntos de arriba y elija «Agregar a la pantalla principal» o «Instalar app». El nombre puede variar según el teléfono.', 'Para recibir una versión nueva, ábrala con señal, ciérrela y vuelva a abrirla.'] },
+  { t:'Cómo calcula la app', puntos:['Hándicap de cancha: índice × slope ÷ 113, más la calificación, menos el par.', 'Hándicap de juego: hándicap de cancha por el porcentaje elegido, redondeado.', 'Los golpes que recibe se reparten según el hándicap de cada hoyo, empezando por el hoyo de hándicap 1.', 'Stableford: 2 puntos si su neto es igual al par. Un punto más por cada golpe de menos y un punto menos por cada golpe de más. Nunca menos de cero.', 'Green en regulación: llegó al green con dos golpes menos que el par, o antes.'] },
+  { t:'Sus datos', puntos:['Todo lo que carga queda guardado solo en este teléfono.', 'La app no tiene usuarios ni contraseñas y no manda sus rondas a ningún servidor.', 'Si borra los datos del navegador o desinstala la app, se pierden. Por eso conviene la copia de seguridad.'] }
+];
+function vistaMas(){
+  var man = MANUAL.map(function(m){
+    return '<details class="man"><summary>' + h(m.t) + '</summary>' + (m.pasos ? '<ol>' + m.pasos.map(function(x){ return '<li>' + h(x) + '</li>'; }).join('') + '</ol>' : '') +
+      (m.puntos ? '<ul>' + m.puntos.map(function(x){ return '<li>' + h(x) + '</li>'; }).join('') + '</ul>' : '') + (m.nota ? '<p class="nota">' + h(m.nota) + '</p>' : '') + '</details>'; }).join('');
+  return '<section class="panel"><h2>Manual de uso</h2><p class="nota">Toque un tema para abrirlo.</p><div class="manual">' + man + '</div></section>' +
+    '<section class="panel"><h2>Copia de seguridad</h2><p class="nota">Las rondas se guardan solo en este teléfono. Copie el respaldo cada tanto y péguelo en un lugar seguro, por ejemplo en una nota o un correo a usted mismo.</p>' +
     '<div class="fila"><button type="button" class="btn" data-acc="copiar-respaldo">Copiar respaldo</button><button type="button" class="btn sua" data-acc="abrir-restaurar">Restaurar</button></div>' +
-    (ui.restaurar ? '<div class="campo"><label for="txt-respaldo">Pegue acá el respaldo</label><textarea id="txt-respaldo" rows="4"></textarea></div><p class="error" id="err-respaldo" hidden>Ese texto no es un respaldo válido de esta app.</p><button type="button" class="btn pri" data-acc="restaurar">Restaurar este respaldo</button>' : '') + '</section>';
-  return lista + resp;
+    (ui.restaurar ? '<div class="campo"><label for="txt-respaldo">Pegue acá el respaldo</label><textarea id="txt-respaldo" rows="4"></textarea></div><p class="error" id="err-respaldo" hidden>Ese texto no es un respaldo válido de esta app.</p><button type="button" class="btn pri" data-acc="restaurar">Restaurar este respaldo</button>' : '') + '</section>' +
+    '<section class="panel"><h2>Acerca de</h2><p class="nota">Justiz Golf · versión ' + APP_V + '<br>Datos de canchas: app Matriculados de la Asociación Argentina de Golf, diciembre de 2026.</p></section>';
 }
 
 /* ---------- Vista: canchas ---------- */
@@ -864,10 +909,10 @@ function textoOriginalTip(id){ var r = null; AYUDA.forEach(function(a){ a.items.
 /* ---------- Pintado, diálogos y avisos ---------- */
 function pintar(){
   var v = S.vista, m = document.getElementById('vista');
-  m.innerHTML = v === 'historial' ? vistaHistorial() : v === 'canchas' ? vistaCanchas() : v === 'ayuda' ? vistaAyuda() : S.ronda ? vistaRonda() : vistaNueva();
+  m.innerHTML = v === 'historial' ? vistaHistorial() : v === 'canchas' ? vistaCanchas() : v === 'ayuda' ? vistaAyuda() : v === 'mas' ? vistaMas() : S.ronda ? vistaRonda() : vistaNueva();
   document.querySelectorAll('.pie button').forEach(function(b){ if (b.dataset.v === v) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); });
   var r = S.ronda;
-  document.getElementById('cab-sub').textContent = v === 'ronda' && r ? r.nombre + ' · ' + fecha(r.fecha) + ' · Juego ' + textoJuego(r.hJuego) + (modalidadDe(r) === 'match' ? ' · Match' : modalidadDe(r) === 'par' ? ' · Contra el par' : '') : v === 'historial' ? 'Rondas guardadas en este teléfono' : v === 'canchas' ? 'Datos de las tarjetas' : v === 'ayuda' ? 'Consejos, sus yardas y sus apuntes' : 'Golpes, neto y Stableford';
+  document.getElementById('cab-sub').textContent = v === 'ronda' && r ? r.nombre + ' · ' + fecha(r.fecha) + ' · Juego ' + textoJuego(r.hJuego) + (modalidadDe(r) === 'match' ? ' · Match' : modalidadDe(r) === 'par' ? ' · Contra el par' : '') : v === 'historial' ? 'Rondas guardadas en este teléfono' : v === 'canchas' ? 'Datos de las tarjetas' : v === 'ayuda' ? 'Consejos, sus yardas y sus apuntes' : v === 'mas' ? 'Manual de uso, respaldo y versión' : 'Golpes, neto y Stableford';
   pintarCapa();
 }
 function pintarCapa(){
