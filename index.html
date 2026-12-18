@@ -97,6 +97,27 @@ main>*{flex-shrink:0}
 .pchips{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
 .pchips button{border:1px solid var(--linea);background:var(--papel);border-radius:8px;min-height:46px;padding:0;font:700 22px/1 var(--f-num);cursor:pointer}
 .pchips button[aria-pressed="true"]{background:var(--verde);border-color:var(--verde);color:var(--sobre-verde)}
+.marcador{display:flex;align-items:baseline;gap:4px 12px;flex-wrap:wrap;background:var(--hoja);border:1px solid var(--linea);border-left:5px solid var(--tinta2);border-radius:10px;padding:10px 14px}
+.marcador b{font:700 28px/1 var(--f-num);letter-spacing:.02em;text-transform:uppercase}
+.marcador span{flex:1 1 180px;font-size:14px;line-height:1.35;color:var(--tinta2)}
+.marcador.gan{border-left-color:var(--verde)}
+.marcador.gan b{color:var(--verde)}
+.marcador.per{border-left-color:var(--sobre)}
+.marcador.per b{color:var(--sobre)}
+.rot{display:flex;justify-content:space-between;align-items:baseline;gap:10px;font:600 15px/1.1 var(--f-num);letter-spacing:.08em;text-transform:uppercase;color:var(--tinta2);overflow-wrap:anywhere}
+.rot small{font:600 13px/1.1 var(--f-txt);letter-spacing:0;text-transform:none;color:var(--verde);white-space:nowrap}
+.rchips{display:grid;grid-template-columns:repeat(7,1fr);gap:6px}
+.rchips button,.cchips button{border:1px solid var(--linea);background:var(--papel);border-radius:8px;min-height:46px;padding:0;font:700 22px/1 var(--f-num);cursor:pointer}
+.rchips button[aria-pressed="true"],.cchips button[aria-pressed="true"]{background:var(--tinta);border-color:var(--tinta);color:var(--papel)}
+.conc{display:grid;grid-template-columns:auto 1fr;align-items:center;gap:10px}
+.conc>span{font:600 15px/1.1 var(--f-num);letter-spacing:.08em;text-transform:uppercase;color:var(--tinta2)}
+.cchips{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.cchips button{font-size:16px;letter-spacing:.03em;text-transform:uppercase}
+.mres{margin:0;font-weight:600}
+.mres.g{color:var(--verde)}
+.mres.p{color:var(--sobre)}
+.mres.n{font-weight:400;font-size:14px;color:var(--tinta2)}
+.previa .m{grid-column:1/-1;font-size:14px;line-height:1.4;border-top:1px solid var(--linea);padding-top:8px;margin-top:4px}
 .estad{margin:0;font-size:14px;line-height:1.5;color:var(--tinta2)}
 .estad b{color:var(--tinta);font-weight:600}
 .secs{display:flex;flex-wrap:wrap;gap:6px}
@@ -130,6 +151,10 @@ table.tj{border-collapse:collapse;width:100%;font:500 18px/1 var(--f-num);font-v
 .tj .g.sobre{border-color:var(--tinta2)}
 .tj .g.sobre2{border:3px double var(--tinta2);line-height:20px}
 .tj input{width:46px;min-height:36px;text-align:center;background:var(--papel);border:1px solid var(--linea);border-radius:6px;padding:4px 2px;font:600 18px/1 var(--f-num)}
+.tj .pt{font-style:normal;font-size:20px;line-height:.7;vertical-align:top;color:var(--verde);margin-left:1px}
+.tj td.mr.rg{color:var(--verde);font-weight:700}
+.tj td.mr.rp{color:var(--sobre);font-weight:700}
+.tj tr.total td.mr{color:var(--papel)}
 .leyenda{font-size:13px;color:var(--tinta2);margin:0}
 a{color:var(--verde)}
 a.btn{display:flex;align-items:center;justify-content:center;text-align:center;text-decoration:none}
@@ -227,6 +252,67 @@ function resumenRonda(r){
   return t;
 }
 
+/* Match play: la ventaja es la diferencia entre los dos hándicaps de juego. El más bajo juega sin golpes y el otro
+   recibe la diferencia, en los hoyos de hándicap más bajo. Devuelve los golpes de cada uno en ese hoyo. */
+function golpesMatch(hjYo, hjRival, hcpHoyo){
+  var d = hjYo - hjRival;
+  return d >= 0 ? { yo:golpesRecibidos(d, hcpHoyo), rival:0 } : { yo:0, rival:golpesRecibidos(-d, hcpHoyo) };
+}
+
+/* Resultado de un hoyo de match para usted: 'g' ganado, 'e' empatado, 'p' perdido, null sin definir.
+   rival es un número (sus golpes) o 'g', 'e', 'p' cuando el hoyo se concedió. Levantar la pelota es perder el hoyo. */
+function hoyoMatch(golpes, rival, recYo, recRival){
+  if (rival === 'g' || rival === 'e' || rival === 'p') return rival;
+  if (golpes === 'x') return 'p';
+  if (typeof golpes !== 'number' || typeof rival !== 'number') return null;
+  var a = golpes - recYo, b = rival - recRival;
+  return a < b ? 'g' : a > b ? 'p' : 'e';
+}
+
+/* Estado de un match. r.orden guarda en qué orden se jugaron los hoyos (sirve si se sale por el 10).
+   El partido termina cuando la diferencia es mayor que los hoyos que faltan; los hoyos posteriores no cuentan. */
+function resumenMatch(r){
+  var rg = r.rivalGolpes || [], hj2 = r.rival && typeof r.rival.hJuego === 'number' ? r.rival.hJuego : r.hJuego, hoyos = [], orden = [], visto = {}, i;
+  for (i = 0; i < 18; i++){
+    var gm = golpesMatch(r.hJuego, hj2, r.hcp[i]), rv = rg[i] == null ? null : rg[i];
+    hoyos.push({ n:i + 1, recYo:gm.yo, recRival:gm.rival, rival:rv, res:hoyoMatch(r.golpes[i], rv, gm.yo, gm.rival), cuenta:false, dif:null });
+  }
+  (r.orden || []).forEach(function(k){ if (typeof k === 'number' && k === Math.floor(k) && k >= 0 && k < 18 && !visto[k] && hoyos[k].res){ visto[k] = true; orden.push(k); } });
+  for (i = 0; i < 18; i++) if (hoyos[i].res && !visto[i]) orden.push(i);
+  var m = { hoyos:hoyos, orden:orden, ventaja:r.hJuego - hj2, dif:0, jugados:0, faltan:18, ganados:0, empatados:0, perdidos:0, terminado:false, dormie:false };
+  orden.forEach(function(k){
+    if (m.terminado) return;
+    var x = hoyos[k]; x.cuenta = true; m.jugados++; m.faltan--;
+    if (x.res === 'g'){ m.ganados++; m.dif++; } else if (x.res === 'p'){ m.perdidos++; m.dif--; } else m.empatados++;
+    x.dif = m.dif;
+    if (Math.abs(m.dif) > m.faltan || m.faltan === 0) m.terminado = true;
+  });
+  m.dormie = !m.terminado && m.dif !== 0 && Math.abs(m.dif) === m.faltan;
+  return m;
+}
+
+/* Cómo va o cómo terminó el match, dicho desde su lado: «2 arriba», «Ganó 3 y 2», «Perdió 1 abajo», «Empatado». */
+function textoMatch(m){
+  var d = Math.abs(m.dif);
+  if (m.terminado) return m.dif === 0 ? 'Empatado' : (m.dif > 0 ? 'Ganó ' : 'Perdió ') + (m.faltan === 0 ? d + (m.dif > 0 ? ' arriba' : ' abajo') : d + ' y ' + m.faltan);
+  if (!m.jugados) return 'Sin empezar';
+  return m.dif === 0 ? 'Empatados' : d + (m.dif > 0 ? ' arriba' : ' abajo');
+}
+
+/* Contra el par: en cada hoyo se compara su neto con el par. Menos que el par gana el hoyo, igual lo empata,
+   más (o levantar la pelota) lo pierde. Se juegan los 18 y el resultado es ganados menos perdidos. */
+function resumenContraPar(r){
+  var m = { hoyos:[], jugados:0, ganados:0, empatados:0, perdidos:0, dif:0 };
+  for (var i = 0; i < 18; i++){
+    var g = r.golpes[i], res = null;
+    if (g === 'x') res = 'p';
+    else if (typeof g === 'number'){ var n = g - golpesRecibidos(r.hJuego, r.hcp[i]); res = n < r.par[i] ? 'g' : n > r.par[i] ? 'p' : 'e'; }
+    if (res){ m.jugados++; if (res === 'g'){ m.ganados++; m.dif++; } else if (res === 'p'){ m.perdidos++; m.dif--; } else m.empatados++; }
+    m.hoyos.push({ n:i + 1, res:res, dif:res ? m.dif : null });
+  }
+  return m;
+}
+
 /* Devuelve la lista de problemas de una cancha; vacía si está bien. */
 function validarCancha(c){
   var e = [], i;
@@ -276,7 +362,7 @@ var CLAVE = 'golf-tarjeta-v1';
 var S, ui = { detalle:null, editar:null, borrador:null, errores:[], dialogo:null, aviso:'', restaurar:false };
 function copia(o){ return JSON.parse(JSON.stringify(o)); }
 function yardasIniciales(){ return PALOS.map(function(n){ return { palo:n, aire:'', total:'' }; }); }
-function estadoInicial(){ return { v:1, indice:null, pct:100, canchaSel:CANCHAS_AAG[0].id, canchas:copia(CANCHAS_AAG), ronda:null, historial:[], vista:'ronda', modo:'hoyo', ayudaSec:'estrategia', tips:{}, yardas:yardasIniciales(), apuntes:'' }; }
+function estadoInicial(){ return { v:1, indice:null, pct:100, canchaSel:CANCHAS_AAG[0].id, canchas:copia(CANCHAS_AAG), ronda:null, historial:[], vista:'ronda', modo:'hoyo', ayudaSec:'estrategia', tips:{}, yardas:yardasIniciales(), apuntes:'', modalidad:'medal', rival:{ nombre:'', tipo:'juego', valor:'' } }; }
 function aceptar(d){ return d && d.v === 1 && Array.isArray(d.canchas) && Array.isArray(d.historial) ? Object.assign(estadoInicial(), d) : null; }
 function cargar(){ try { var t = localStorage.getItem(CLAVE); if (t){ var d = aceptar(JSON.parse(t)); if (d) return d; } } catch(e){} return estadoInicial(); }
 function guardar(){ try { localStorage.setItem(CLAVE, JSON.stringify(S)); } catch(e){} }
@@ -290,6 +376,14 @@ function notasDe(c){ if (!Array.isArray(c.notas) || c.notas.length !== 18){ c.no
 function enlaceHoyo(c, n){ var e = c && c.enlaceHoyo ? String(c.enlaceHoyo).trim() : ''; return /^https:\/\/[^\s"'<>]+$/.test(e) ? e.split('{n}').join(n) : ''; }
 /* Completa lo que le falte a las canchas guardadas por versiones anteriores de la app. */
 function normalizar(){
+  if (!MODALIDADES.some(function(m){ return m[0] === S.modalidad; })) S.modalidad = 'medal';
+  var rv = S.rival && typeof S.rival === 'object' ? S.rival : {};
+  S.rival = { nombre:String(rv.nombre == null ? '' : rv.nombre).slice(0, 24), tipo:rv.tipo === 'indice' ? 'indice' : 'juego', valor:String(rv.valor == null ? '' : rv.valor).slice(0, 6) };
+  if (S.ronda && S.ronda.modalidad === 'match'){
+    var rm = S.ronda;
+    if (!rm.rival || typeof rm.rival.hJuego !== 'number') rm.modalidad = 'medal';
+    else { if (!Array.isArray(rm.rivalGolpes) || rm.rivalGolpes.length !== 18){ rm.rivalGolpes = []; for (var q = 0; q < 18; q++) rm.rivalGolpes.push(null); } if (!Array.isArray(rm.orden)) rm.orden = []; }
+  }
   if (!S.tips || typeof S.tips !== 'object' || Array.isArray(S.tips)) S.tips = {};
   if (!Array.isArray(S.yardas)) S.yardas = yardasIniciales();
   S.yardas = S.yardas.filter(function(y){ return y && typeof y === 'object'; }).slice(0, 30).map(function(y){ return { palo:String(y.palo == null ? '' : y.palo).slice(0, 24), aire:String(y.aire == null ? '' : y.aire).slice(0, 4), total:String(y.total == null ? '' : y.total).slice(0, 4) }; });
@@ -381,25 +475,84 @@ function resguardarBorrador(){ if (ui.editar && ui.borrador && document.getEleme
 function pedirArchivo(destino){ resguardarBorrador(); ui.destinoImg = destino; var e = document.getElementById('arch-img'); e.multiple = destino.k === 'hoyos'; e.value = ''; e.click(); }
 var NOMBRES = { '-3':'Albatros', '-2':'Eagle', '-1':'Birdie', '0':'Par', '1':'Bogey', '2':'Doble', '3':'Triple' };
 
+/* ---------- Modalidades de juego ---------- */
+var MODALIDADES = [['medal','Medal y Stableford'],['match','Match play contra un rival'],['par','Contra el par']];
+function modalidadDe(r){ return !r ? 'medal' : r.modalidad === 'match' && r.rival && typeof r.rival.hJuego === 'number' ? 'match' : r.modalidad === 'par' ? 'par' : 'medal'; }
+function nombreRival(r){ return r.rival && r.rival.nombre ? r.rival.nombre : 'el rival'; }
+function cuantos(n, uno, varios){ return n + ' ' + (n === 1 ? uno : varios); }
+function signoPar(n){ return n > 0 ? '+' + n : n < 0 ? '−' + (-n) : '0'; }
+function textoVentaja(v){ return v > 0 ? 'usted recibe ' + cuantos(v, 'golpe', 'golpes') : v < 0 ? 'usted da ' + cuantos(-v, 'golpe', 'golpes') : 'sin golpes de ventaja'; }
+function hoyosVentaja(c, v){
+  var n = Math.abs(v), hs = []; if (!n) return '';
+  if (n >= 18) return n === 18 ? ' Un golpe en cada hoyo.' : ' Al menos un golpe en cada hoyo.';
+  for (var i = 0; i < 18; i++) if (c.hcp[i] <= n) hs.push(i + 1);
+  return ' ' + (hs.length === 1 ? 'Hoyo ' : 'Hoyos ') + hs.join(', ') + '.';
+}
+/* Hándicap de juego del rival según lo cargado: null si falta, NaN si no vale.
+   Con su índice se calcula igual que el suyo: misma cancha, mismo tee y mismo porcentaje. */
+function leerRival(c){
+  var t = String(S.rival.valor).trim(); if (t === '') return null;
+  if (S.rival.tipo === 'indice'){ var ix = leerIndice(t); return ix == null || isNaN(ix) ? NaN : handicapJuego(handicapCancha(ix, c.slope, c.calificacion, parTotal(c)), S.pct); }
+  var s = t.charAt(0) === '+' ? '-' + t.slice(1) : t; if (!/^-?\d{1,2}$/.test(s)) return NaN;
+  var n = Number(s); return n >= -10 && n <= 70 ? n : NaN;
+}
+function puedeEmpezar(){
+  if (S.indice == null || isNaN(S.indice)) return false;
+  if (S.modalidad === 'match'){ var hr = leerRival(cancha(S.canchaSel)); return hr != null && !isNaN(hr); }
+  return true;
+}
+function faltanTexto(n){ return n === 1 ? 'falta 1 hoyo' : 'faltan ' + n + ' hoyos'; }
+function htmlMarcador(r){
+  var md = modalidadDe(r);
+  if (md === 'match'){ var m = resumenMatch(r);
+    return '<section class="marcador' + (m.dif > 0 ? ' gan' : m.dif < 0 ? ' per' : '') + '" aria-label="Match"><b class="num">' + textoMatch(m) + '</b><span>Match contra ' + h(nombreRival(r)) + ' · ' + (m.terminado ? 'partido terminado' : (m.dormie ? 'dormie, ' : '') + faltanTexto(m.faltan)) + ' · ' + textoVentaja(m.ventaja) + '</span></section>'; }
+  if (md === 'par'){ var p = resumenContraPar(r);
+    return '<section class="marcador' + (p.dif > 0 ? ' gan' : p.dif < 0 ? ' per' : '') + '" aria-label="Contra el par"><b class="num">' + (p.jugados ? signoPar(p.dif) : '–') + '</b><span>Contra el par · ' + cuantos(p.ganados, 'ganado', 'ganados') + ', ' + cuantos(p.empatados, 'empatado', 'empatados') + ', ' + cuantos(p.perdidos, 'perdido', 'perdidos') + '</span></section>'; }
+  return '';
+}
+/* Una línea con el resultado de la modalidad, para el historial y el resumen de texto. */
+function textoModalidad(r){
+  var md = modalidadDe(r);
+  if (md === 'match'){ var m = resumenMatch(r); return 'Match contra ' + nombreRival(r) + ': ' + textoMatch(m) + (m.terminado || !m.jugados ? '' : ', ' + faltanTexto(m.faltan)); }
+  if (md === 'par'){ var p = resumenContraPar(r); return 'Contra el par: ' + (p.jugados ? signoPar(p.dif) : '–'); }
+  return '';
+}
+/* El orden en que se van definiendo los hoyos del match: el recién cargado queda al final. */
+function ordenarMatch(r){ if (modalidadDe(r) === 'match') r.orden = resumenMatch(r).orden; }
+
 /* ---------- Vista: nueva ronda ---------- */
 function htmlPrevia(){
   var c = cancha(S.canchaSel), pt = parTotal(c);
   var datos = 'Tee ' + h(c.tee) + ' · Par ' + pt + ' · Slope ' + c.slope + ' · Calificación ' + dec(c.calificacion, 1) + ' · ' + miles(suma(c.yardas, 0, 18)) + ' yardas';
   if (S.indice == null || isNaN(S.indice)) return '<div class="previa"><div class="hj num">–</div><div class="t">Hándicap de juego</div><div class="d">' + datos + '</div></div>';
   var hc = handicapCancha(S.indice, c.slope, c.calificacion, pt), hj = handicapJuego(hc, S.pct);
-  return '<div class="previa"><div class="hj num">' + textoJuego(hj) + '</div><div class="t">Hándicap de juego al ' + textoPct(S.pct) + '</div><div class="d">De cancha: ' + dec(hc, 2) + ' · ' + datos + '</div></div>';
+  var extra = '';
+  if (S.modalidad === 'match'){
+    var hr = leerRival(c), quien = S.rival.nombre ? h(S.rival.nombre) : 'El rival';
+    extra = hr == null ? 'Match play: cargue el hándicap del rival para ver la ventaja.' : isNaN(hr) ? 'Match play: revise el hándicap del rival.' :
+      'Match play. ' + quien + ' juega con ' + textoJuego(hr) + ': <b>' + textoVentaja(hj - hr) + '</b>.' + hoyosVentaja(c, hj - hr) + (S.pct !== 100 ? ' Las Reglas de Hándicap recomiendan 100 % para match individual.' : '');
+  } else if (S.modalidad === 'par') extra = 'Contra el par: gana el hoyo si su neto es menor que el par, lo empata si es igual y lo pierde si es mayor.';
+  return '<div class="previa"><div class="hj num">' + textoJuego(hj) + '</div><div class="t">Hándicap de juego al ' + textoPct(S.pct) + '</div><div class="d">De cancha: ' + dec(hc, 2) + ' · ' + datos + '</div>' + (extra ? '<div class="m">' + extra + '</div>' : '') + '</div>';
 }
 function vistaNueva(){
   var ops = S.canchas.map(function(c){ return '<option value="' + h(c.id) + '"' + (c.id === S.canchaSel ? ' selected' : '') + '>' + h(c.nombre) + '</option>'; }).join('');
   var pcts = [[100,'100 % — individual'],[95,'95 %'],[85,'85 %'],[37.5,'3/8']].map(function(p){ return '<option value="' + p[0] + '"' + (S.pct === p[0] ? ' selected' : '') + '>' + p[1] + '</option>'; }).join('');
   var malo = S.indice != null && isNaN(S.indice);
+  var mods = MODALIDADES.map(function(m){ return '<option value="' + m[0] + '"' + (S.modalidad === m[0] ? ' selected' : '') + '>' + m[1] + '</option>'; }).join('');
+  var esIndice = S.rival.tipo === 'indice', hr = S.modalidad === 'match' ? leerRival(cancha(S.canchaSel)) : null, rivalMal = hr != null && isNaN(hr);
+  var rival = S.modalidad !== 'match' ? '' :
+    '<div class="campo"><label for="inp-rival-nombre">Rival</label><input id="inp-rival-nombre" maxlength="24" autocomplete="off" placeholder="Nombre" value="' + h(S.rival.nombre) + '"></div>' +
+    '<div class="fila"><div class="campo" style="flex:1.7 1 170px"><label for="sel-rival-tipo">Dato del rival</label><select id="sel-rival-tipo"><option value="juego"' + (esIndice ? '' : ' selected') + '>Hándicap de juego</option><option value="indice"' + (esIndice ? ' selected' : '') + '>Índice (HI)</option></select></div>' +
+    '<div class="campo"><label for="inp-rival-valor">' + (esIndice ? 'Índice' : 'Hándicap') + '</label><input id="inp-rival-valor" inputmode="' + (esIndice ? 'decimal' : 'numeric') + '" autocomplete="off" maxlength="6" placeholder="' + (esIndice ? 'p. ej. 18,3' : 'p. ej. 18') + '" value="' + h(S.rival.valor) + '"></div></div>' +
+    '<p class="error" id="err-rival"' + (rivalMal ? '' : ' hidden') + '>' + (esIndice ? 'El índice del rival debe ser un número entre +10 y 54.' : 'El hándicap de juego del rival debe ser un número entero, hasta 70.') + '</p>';
   return '<section class="panel"><h2>Nueva ronda</h2>' +
     '<div class="campo"><label for="sel-cancha">Cancha</label><select id="sel-cancha">' + ops + '</select></div>' +
     '<div class="fila"><div class="campo"><label for="inp-indice">Su índice (HI)</label><input id="inp-indice" inputmode="decimal" autocomplete="off" placeholder="p. ej. 12,4" value="' + h(malo ? ui.indiceTexto || '' : textoIndice(S.indice)) + '"></div>' +
     '<div class="campo"><label for="sel-pct">Porcentaje</label><select id="sel-pct">' + pcts + '</select></div></div>' +
     '<p class="error" id="err-indice"' + (malo ? '' : ' hidden') + '>El índice debe ser un número entre +10 y 54.</p>' +
+    '<div class="campo"><label for="sel-modalidad">Modalidad</label><select id="sel-modalidad">' + mods + '</select></div>' + rival +
     '<div id="previa">' + htmlPrevia() + '</div>' +
-    '<button type="button" class="btn pri" data-acc="empezar"' + (S.indice == null || malo ? ' disabled' : '') + ' id="btn-empezar">Empezar ronda</button>' +
+    '<button type="button" class="btn pri" data-acc="empezar"' + (puedeEmpezar() ? '' : ' disabled') + ' id="btn-empezar">Empezar ronda</button>' +
     '<p class="nota">Los datos de cancha son los de la app Matriculados de la AAG al 17/12/2026. Si el club cambia la tarjeta, corríjala en Canchas.</p></section>';
 }
 
@@ -417,11 +570,26 @@ function htmlPutts(t){
   return '<p class="estad"><b>' + t.putts + ' putts</b> en ' + t.conPutts + (t.conPutts === 1 ? ' hoyo' : ' hoyos') + ' (' + dec(t.putts / t.conPutts, 1) + ' por hoyo) · Tres putts o más: <b>' + t.tresPutts + '</b> · Greens en regulación: <b>' + t.gir + ' de ' + t.conPutts + '</b></p>';
 }
 function htmlTarjeta(r, t){
-  function fila(x){ var g = x.golpes; return '<tr><td class="h">' + x.n + '</td><td>' + x.par + '</td><td>' + x.hcp + '</td><td><span class="g' + claseGolpe(g, x.par) + '">' + (g === 'x' ? '✕' : g == null ? '·' : g) + '</span></td><td>' + (x.recibe || '') + '</td><td>' + (x.neto == null ? '' : x.neto) + '</td><td>' + (x.puntos == null ? '' : x.puntos) + '</td><td>' + (x.putts == null ? '' : x.putts) + '</td></tr>'; }
-  function sub(n, a, d, hs, cl){ var hay = a.n || a.conGolpes, hp = a.np || a.conPutts; return '<tr class="' + cl + '"><td>' + n + '</td><td>' + suma(r.par, d, hs) + '</td><td></td><td>' + (hay ? a.golpes : '') + '</td><td></td><td>' + (hay ? a.neto : '') + '</td><td>' + a.puntos + '</td><td>' + (hp ? a.putts : '') + '</td></tr>'; }
-  return '<div class="tabla-caja"><table class="tj"><thead><tr><th>Hoyo</th><th>Par</th><th>Hcp</th><th>Golpes</th><th>Rec.</th><th>Neto</th><th>Pts</th><th>Putts</th></tr></thead><tbody>' +
-    t.hoyos.slice(0, 9).map(fila).join('') + sub('Ida', t.ida, 0, 9, 'sub') + t.hoyos.slice(9).map(fila).join('') + sub('Vta', t.vuelta, 9, 18, 'sub') + sub('Total', t, 0, 18, 'total') +
-    '</tbody></table></div><p class="leyenda">Círculo: bajo el par. Cuadrado: sobre el par. Doble línea: dos o más golpes. ✕: levantó la pelota. Rec.: golpes que recibe en el hoyo. Putts: ya están incluidos en los golpes.</p>';
+  var md = modalidadDe(r), m = md === 'match' ? resumenMatch(r) : md === 'par' ? resumenContraPar(r) : null;
+  function pts(n){ return n ? '<i class="pt">' + (n > 1 ? '••' : '•') + '</i>' : ''; }
+  function marcha(d){ return d > 0 ? '+' + d : d < 0 ? '−' + (-d) : '='; }
+  function fila(x, k){ var g = x.golpes, y = m && m.hoyos[k];
+    var s = '<tr><td class="h">' + x.n + '</td><td>' + x.par + '</td><td>' + x.hcp + '</td><td><span class="g' + claseGolpe(g, x.par) + '">' + (g === 'x' ? '✕' : g == null ? '·' : g) + '</span>' + (md === 'match' ? pts(y.recYo) : '') + '</td>';
+    if (md === 'match') s += '<td>' + (y.rival == null ? '' : typeof y.rival === 'number' ? y.rival : 'c') + pts(y.recRival) + '</td><td class="mr' + (y.res ? ' r' + y.res : '') + '">' + (!y.res ? '' : y.cuenta ? marcha(y.dif) : '–') + '</td>';
+    else { s += '<td>' + (x.recibe || '') + '</td><td>' + (x.neto == null ? '' : x.neto) + '</td>'; if (md === 'par') s += '<td class="mr' + (y.res ? ' r' + y.res : '') + '">' + (y.res === 'g' ? '+' : y.res === 'p' ? '−' : y.res === 'e' ? '0' : '') + '</td>'; }
+    return s + '<td>' + (x.puntos == null ? '' : x.puntos) + '</td><td>' + (x.putts == null ? '' : x.putts) + '</td></tr>'; }
+  function sub(n, a, d, hs, cl){ var hay = a.n || a.conGolpes, hp = a.np || a.conPutts, k, s = '<tr class="' + cl + '"><td>' + n + '</td><td>' + suma(r.par, d, hs) + '</td><td></td><td>' + (hay ? a.golpes : '') + '</td>';
+    if (md === 'match'){ var sr = 0, nr = 0; for (k = d; k < hs; k++) if (typeof m.hoyos[k].rival === 'number'){ sr += m.hoyos[k].rival; nr++; }
+      s += '<td>' + (nr ? sr : '') + '</td><td class="mr">' + (cl === 'total' && m.jugados ? marcha(m.dif) : '') + '</td>'; }
+    else { s += '<td></td><td>' + (hay ? a.neto : '') + '</td>';
+      if (md === 'par'){ var dp = 0, np = 0; for (k = d; k < hs; k++) if (m.hoyos[k].res){ np++; dp += m.hoyos[k].res === 'g' ? 1 : m.hoyos[k].res === 'p' ? -1 : 0; } s += '<td class="mr">' + (np ? signoPar(dp) : '') + '</td>'; } }
+    return s + '<td>' + a.puntos + '</td><td>' + (hp ? a.putts : '') + '</td></tr>'; }
+  var cab = md === 'match' ? '<th>Golpes</th><th>Rival</th><th>Match</th>' : '<th>Golpes</th><th>Rec.</th><th>Neto</th>' + (md === 'par' ? '<th>C. par</th>' : '');
+  var ley = md === 'match' ? ' Rival: golpes del rival; «c» es hoyo concedido. Punto verde: golpe de ventaja en el match. Match: cómo queda el partido después del hoyo (+ arriba, − abajo, = iguales; raya: ya estaba definido).' :
+    ' Rec.: golpes que recibe en el hoyo.' + (md === 'par' ? ' C. par: + hoyo ganado, 0 empatado, − perdido.' : '');
+  return '<div class="tabla-caja"><table class="tj"><thead><tr><th>Hoyo</th><th>Par</th><th>Hcp</th>' + cab + '<th>Pts</th><th>Putts</th></tr></thead><tbody>' +
+    t.hoyos.slice(0, 9).map(function(x, k){ return fila(x, k); }).join('') + sub('Ida', t.ida, 0, 9, 'sub') + t.hoyos.slice(9).map(function(x, k){ return fila(x, k + 9); }).join('') + sub('Vta', t.vuelta, 9, 18, 'sub') + sub('Total', t, 0, 18, 'total') +
+    '</tbody></table></div><p class="leyenda">Círculo: bajo el par. Cuadrado: sobre el par. Doble línea: dos o más golpes. ✕: levantó la pelota.' + ley + ' Putts: ya están incluidos en los golpes.</p>';
 }
 function htmlHoyo(r, t){
   var i = r.hoyo, x = t.hoyos[i], g = x.golpes, chips = '';
@@ -436,7 +604,25 @@ function htmlHoyo(r, t){
     fp = '<div class="putts"><span>Putts</span><div class="pchips">' + fp + '</div></div>' + (x.puttsMal ? '<p class="error">Revise los putts: tienen que ser menos que los golpes del hoyo.</p>' : '');
     if (x.putts != null) res += '<span class="d"><b class="num">' + x.putts + '</b><span>' + (x.putts === 1 ? 'putt' : 'putts') + '</span></span>' + (x.gir ? '<span class="gir">Green en regulación</span>' : '');
   }
-  var tira = t.hoyos.map(function(y, k){ return '<button type="button" data-acc="hoyo" data-i="' + k + '" class="' + (y.golpes != null ? 'hecho' : '') + (k === i ? ' actual' : '') + '" aria-label="Hoyo ' + (k + 1) + '">' + (k + 1) + '</button>'; }).join('');
+  var md = modalidadDe(r), rot = '', riv = '', mres = '', hayRival = false;
+  if (md === 'match'){
+    var mm = resumenMatch(r), y = mm.hoyos[i], rg = y.rival, quien = nombreRival(r), rc = '';
+    hayRival = rg != null;
+    rot = '<div class="rot"><span>Sus golpes</span>' + (y.recYo ? '<small>recibe ' + cuantos(y.recYo, 'golpe', 'golpes') + ' en el match</small>' : '') + '</div>';
+    for (var w = Math.max(1, x.par - 2); w <= x.par + 3; w++) rc += '<button type="button" data-acc="rival" data-g="' + w + '" aria-pressed="' + (rg === w) + '" aria-label="' + h(quien) + ': ' + w + ' golpes">' + w + '</button>';
+    rc += '<button type="button" data-acc="rival-mas" aria-pressed="' + (typeof rg === 'number' && rg > x.par + 3) + '" aria-label="Sumar un golpe al rival">' + (typeof rg === 'number' && rg > x.par + 3 ? rg : '+1') + '</button>';
+    riv = '<div class="rot"><span>Golpes de ' + h(quien) + '</span>' + (y.recRival ? '<small>recibe ' + cuantos(y.recRival, 'golpe', 'golpes') + '</small>' : '') + '</div><div class="rchips">' + rc + '</div>' +
+      '<div class="conc"><span>Concedido</span><div class="cchips">' + [['g','Gané'],['e','Empaté'],['p','Perdí']].map(function(o){ return '<button type="button" data-acc="rival" data-g="' + o[0] + '" aria-pressed="' + (rg === o[0]) + '">' + o[1] + '</button>'; }).join('') + '</div></div>';
+    var pal = { g:'hoyo ganado', e:'hoyo empatado', p:'hoyo perdido' };
+    if (y.res && !y.cuenta) mres = '<p class="mres n">Match: el partido ya estaba definido; este hoyo no cuenta.</p>';
+    else if (y.res) mres = '<p class="mres ' + y.res + '">Match: ' + pal[y.res] + (typeof rg !== 'number' && rg != null ? ' (concedido)' : g === 'x' ? ' (levantó la pelota)' : ' · ' + (g - y.recYo) + ' contra ' + (rg - y.recRival) + (y.recYo || y.recRival ? ' con la ventaja' : '')) + '</p>';
+    else if (typeof g === 'number') mres = '<p class="mres n">Match: falta cargar los golpes de ' + h(quien) + '.</p>';
+    else if (hayRival) mres = '<p class="mres n">Match: falta cargar sus golpes.</p>';
+  } else if (md === 'par'){
+    var yp = resumenContraPar(r).hoyos[i];
+    if (yp.res) mres = '<p class="mres ' + yp.res + '">Contra el par: ' + { g:'hoyo ganado', e:'hoyo empatado', p:'hoyo perdido' }[yp.res] + '</p>';
+  }
+  var tira = t.hoyos.map(function(y, k){ return '<button type="button" data-acc="hoyo" data-i="' + k + '" class="' + (y.golpes != null || (md === 'match' && mm.hoyos[k].rival != null) ? 'hecho' : '') + (k === i ? ' actual' : '') + '" aria-label="Hoyo ' + (k + 1) + '">' + (k + 1) + '</button>'; }).join('');
   var c = canchaExacta(r.canchaId), extra = '', bot = '', guia = guiaHoyo(r.canchaId, i);
   if (guia) extra += '<p class="guia"><span>Según ' + h(guia.fuente) + '</span>' + h(guia.textos[i]) + '</p>';
   if (c){
@@ -450,16 +636,16 @@ function htmlHoyo(r, t){
   if (bot) extra += '<div class="fila">' + bot + '</div>';
   return '<nav class="tira" aria-label="Hoyos">' + tira + '</nav>' +
     '<section class="panel"><div class="hoyo-cab"><div class="hoyo-num num"><small>Hoyo</small>' + x.n + '</div>' +
-    '<dl class="hoyo-dat"><dt>Par</dt><dd>' + x.par + '</dd><dt>Hcp</dt><dd>' + x.hcp + '</dd><dt>Yardas</dt><dd>' + r.yardas[i] + '</dd><dt>Recibe</dt><dd>' + x.recibe + '</dd></dl></div>' + extra +
-    '<div class="chips">' + chips + '</div>' + fp + '<div class="res-hoyo">' + res + '</div>' +
+    '<dl class="hoyo-dat"><dt>Par</dt><dd>' + x.par + '</dd><dt>Hcp</dt><dd>' + x.hcp + '</dd><dt>Yardas</dt><dd>' + r.yardas[i] + '</dd><dt>' + (md === 'match' ? 'Rec. neto' : 'Recibe') + '</dt><dd>' + x.recibe + '</dd></dl></div>' + extra +
+    rot + '<div class="chips">' + chips + '</div>' + fp + riv + '<div class="res-hoyo">' + res + '</div>' + mres +
     '<div class="fila"><button type="button" class="btn sua" data-acc="ant"' + (i === 0 ? ' disabled' : '') + '>◀ Anterior</button>' +
-    (g != null ? '<button type="button" class="btn sua" data-acc="golpes" data-g="">Borrar</button>' : '') +
+    (g != null || hayRival ? '<button type="button" class="btn sua" data-acc="golpes" data-g="">Borrar</button>' : '') +
     '<button type="button" class="btn pri" data-acc="sig"' + (i === 17 ? ' disabled' : '') + '>Siguiente ▶</button></div></section>';
 }
 function vistaRonda(){
   var r = S.ronda, t = resumenRonda(r);
   return '<div class="seg" role="group" aria-label="Modo"><button type="button" data-acc="modo" data-m="hoyo" aria-pressed="' + (S.modo === 'hoyo') + '">Hoyo por hoyo</button><button type="button" data-acc="modo" data-m="tarjeta" aria-pressed="' + (S.modo === 'tarjeta') + '">Tarjeta</button></div>' +
-    (S.modo === 'hoyo' ? htmlHoyo(r, t) : htmlTarjeta(r, t)) + htmlTotales(t) +
+    htmlMarcador(r) + (S.modo === 'hoyo' ? htmlHoyo(r, t) : htmlTarjeta(r, t)) + htmlTotales(t) +
     '<div class="fila"><button type="button" class="btn pel" data-acc="descartar">Descartar</button><button type="button" class="btn" data-acc="terminar">Terminar ronda</button></div>';
 }
 
@@ -468,13 +654,13 @@ function vistaHistorial(){
   if (ui.detalle){
     var r = null; S.historial.forEach(function(x){ if (x.id === ui.detalle) r = x; });
     if (r){ var t = resumenRonda(r);
-      return '<section class="panel"><h2>' + h(r.nombre) + '</h2><p class="nota">' + fecha(r.fecha) + ' · Tee ' + h(r.tee) + ' · Índice ' + textoIndice(r.indice) + ' · Hándicap de juego ' + textoJuego(r.hJuego) + ' (' + textoPct(r.pct) + ')' + (t.completa ? '' : ' · Ronda incompleta: ' + t.jugados + ' hoyos') + '</p></section>' +
-        htmlTotales(t) + htmlTarjeta(r, t) +
+      return '<section class="panel"><h2>' + h(r.nombre) + '</h2><p class="nota">' + fecha(r.fecha) + ' · Tee ' + h(r.tee) + ' · Índice ' + textoIndice(r.indice) + ' · Hándicap de juego ' + textoJuego(r.hJuego) + ' (' + textoPct(r.pct) + ')' + (t.completa ? '' : ' · Ronda incompleta: ' + t.jugados + ' hoyos') + (modalidadDe(r) === 'match' ? ' · Match play contra ' + h(nombreRival(r)) + ', que jugó con ' + textoJuego(r.rival.hJuego) : '') + '</p></section>' +
+        htmlMarcador(r) + htmlTotales(t) + htmlTarjeta(r, t) +
         '<div class="fila"><button type="button" class="btn sua" data-acc="volver">◀ Volver</button><button type="button" class="btn" data-acc="copiar-ronda">Copiar resumen</button><button type="button" class="btn pel" data-acc="borrar-ronda">Borrar</button></div>'; }
     ui.detalle = null;
   }
   var lista = S.historial.length ? S.historial.map(function(r){ var t = resumenRonda(r);
-    return '<button type="button" class="item" data-acc="ver" data-id="' + h(r.id) + '"><span class="a"><b>' + h(r.nombre) + '</b><span>' + fecha(r.fecha) + (t.completa ? '' : ' · ' + t.jugados + ' hoyos') + '</span></span><span class="b num">' + (t.conGolpes ? t.golpes : '–') + '<small>Neto ' + (t.conGolpes ? t.neto : '–') + ' · ' + t.puntos + ' pts' + (t.conPutts ? ' · ' + t.putts + ' putts' : '') + '</small></span></button>'; }).join('')
+    return '<button type="button" class="item" data-acc="ver" data-id="' + h(r.id) + '"><span class="a"><b>' + h(r.nombre) + '</b><span>' + fecha(r.fecha) + (t.completa ? '' : ' · ' + t.jugados + ' hoyos') + (modalidadDe(r) === 'medal' ? '' : ' · ' + h(textoModalidad(r))) + '</span></span><span class="b num">' + (t.conGolpes ? t.golpes : '–') + '<small>Neto ' + (t.conGolpes ? t.neto : '–') + ' · ' + t.puntos + ' pts' + (t.conPutts ? ' · ' + t.putts + ' putts' : '') + '</small></span></button>'; }).join('')
     : '<section class="panel"><h2>Sin rondas guardadas</h2><p class="nota">Cuando termine una ronda va a aparecer acá, con su tarjeta completa.</p></section>';
   var resp = '<section class="panel"><h2>Copia de seguridad</h2><p class="nota">Las rondas se guardan solo en este teléfono. Copie el respaldo cada tanto y péguelo en un lugar seguro, por ejemplo en una nota o un correo a usted mismo.</p>' +
     '<div class="fila"><button type="button" class="btn" data-acc="copiar-respaldo">Copiar respaldo</button><button type="button" class="btn sua" data-acc="abrir-restaurar">Restaurar</button></div>' +
@@ -586,7 +772,7 @@ function pintar(){
   m.innerHTML = v === 'historial' ? vistaHistorial() : v === 'canchas' ? vistaCanchas() : v === 'ayuda' ? vistaAyuda() : S.ronda ? vistaRonda() : vistaNueva();
   document.querySelectorAll('.pie button').forEach(function(b){ if (b.dataset.v === v) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); });
   var r = S.ronda;
-  document.getElementById('cab-sub').textContent = v === 'ronda' && r ? r.nombre + ' · ' + fecha(r.fecha) + ' · Juego ' + textoJuego(r.hJuego) : v === 'historial' ? 'Rondas guardadas en este teléfono' : v === 'canchas' ? 'Datos de las tarjetas' : v === 'ayuda' ? 'Consejos, sus yardas y sus apuntes' : 'Golpes, neto y Stableford';
+  document.getElementById('cab-sub').textContent = v === 'ronda' && r ? r.nombre + ' · ' + fecha(r.fecha) + ' · Juego ' + textoJuego(r.hJuego) + (modalidadDe(r) === 'match' ? ' · Match' : modalidadDe(r) === 'par' ? ' · Contra el par' : '') : v === 'historial' ? 'Rondas guardadas en este teléfono' : v === 'canchas' ? 'Datos de las tarjetas' : v === 'ayuda' ? 'Consejos, sus yardas y sus apuntes' : 'Golpes, neto y Stableford';
   pintarCapa();
 }
 function pintarCapa(){
@@ -609,17 +795,30 @@ function textoRonda(r){ var t = resumenRonda(r);
     'Golpes: ' + (t.conGolpes ? t.golpes + ' (' + signo(t.golpes - t.par) + ')' : '–') + ' · Neto: ' + (t.conGolpes ? t.neto : '–') + ' · Stableford: ' + t.puntos + ' puntos\n' +
     'Ida: ' + t.ida.golpes + ' golpes, ' + t.ida.puntos + ' pts · Vuelta: ' + t.vuelta.golpes + ' golpes, ' + t.vuelta.puntos + ' pts' + (t.completa ? '' : '\nRonda incompleta: ' + t.jugados + ' hoyos jugados') + '\n' +
     'Hoyo a hoyo: ' + r.golpes.map(function(g){ return g == null ? '-' : g === 'x' ? 'X' : g; }).join(' ') +
-    (t.conPutts ? '\n' + textoPutts(t) + '\nPutts hoyo a hoyo: ' + t.hoyos.map(function(x){ return x.putts == null ? '-' : x.putts; }).join(' ') : ''); }
+    (t.conPutts ? '\n' + textoPutts(t) + '\nPutts hoyo a hoyo: ' + t.hoyos.map(function(x){ return x.putts == null ? '-' : x.putts; }).join(' ') : '') + textoExtraModalidad(r); }
+function textoExtraModalidad(r){
+  var md = modalidadDe(r);
+  if (md === 'match'){ var m = resumenMatch(r);
+    return '\n' + textoModalidad(r) + '\nEl rival jugó con hándicap de juego ' + textoJuego(r.rival.hJuego) + ': ' + textoVentaja(m.ventaja) + '. Hoyos: ' + cuantos(m.ganados, 'ganado', 'ganados') + ', ' + cuantos(m.empatados, 'empatado', 'empatados') + ', ' + cuantos(m.perdidos, 'perdido', 'perdidos') +
+      '\nRival hoyo a hoyo: ' + m.hoyos.map(function(x){ return x.rival == null ? '-' : typeof x.rival === 'number' ? x.rival : 'c'; }).join(' '); }
+  if (md === 'par'){ var p = resumenContraPar(r); return '\n' + textoModalidad(r) + ' (' + cuantos(p.ganados, 'ganado', 'ganados') + ', ' + cuantos(p.empatados, 'empatado', 'empatados') + ', ' + cuantos(p.perdidos, 'perdido', 'perdidos') + ')'; }
+  return '';
+}
 
 /* ---------- Acciones ---------- */
-function cambio(){ guardar(); pintar(); }
+function cambio(){ if (S.ronda) ordenarMatch(S.ronda); guardar(); pintar(); }
 var ACC = {
   ir: function(b){ S.vista = b.dataset.v; ui.detalle = null; ui.editar = null; ui.restaurar = false; ui.tipEdit = null; cambio(); document.getElementById('vista').scrollTop = 0; },
   empezar: function(){
-    var c = cancha(S.canchaSel); if (S.indice == null || isNaN(S.indice)) return;
+    var c = cancha(S.canchaSel); if (!puedeEmpezar()) return;
     var pt = parTotal(c), hc = handicapCancha(S.indice, c.slope, c.calificacion, pt), vacio = []; for (var i = 0; i < 18; i++) vacio.push(null);
     S.ronda = { id:'r' + Date.now(), canchaId:c.id, nombre:c.nombre, tee:c.tee, fecha:hoy(), indice:S.indice, pct:S.pct, slope:c.slope, calificacion:c.calificacion,
-      hCancha:Math.round(hc * 100) / 100, hJuego:handicapJuego(hc, S.pct), par:c.par.slice(), hcp:c.hcp.slice(), yardas:c.yardas.slice(), golpes:vacio, putts:vacio.slice(), hoyo:0 };
+      hCancha:Math.round(hc * 100) / 100, hJuego:handicapJuego(hc, S.pct), par:c.par.slice(), hcp:c.hcp.slice(), yardas:c.yardas.slice(), golpes:vacio, putts:vacio.slice(), hoyo:0, modalidad:S.modalidad };
+    if (S.modalidad === 'match'){
+      S.ronda.rival = { nombre:S.rival.nombre.trim(), hJuego:leerRival(c) };
+      if (S.rival.tipo === 'indice') S.ronda.rival.indice = leerIndice(S.rival.valor);
+      S.ronda.rivalGolpes = vacio.slice(); S.ronda.orden = [];
+    }
     S.modo = 'hoyo'; cambio();
   },
   modo: function(b){ S.modo = b.dataset.m; cambio(); },
@@ -627,7 +826,9 @@ var ACC = {
   ant: function(){ if (S.ronda.hoyo > 0) S.ronda.hoyo--; ui.notaAbierta = false; cambio(); },
   sig: function(){ if (S.ronda.hoyo < 17) S.ronda.hoyo++; ui.notaAbierta = false; cambio(); },
   nota: function(){ ui.notaAbierta = !ui.notaAbierta; pintar(); var e = document.getElementById('nota-hoyo'); if (e) e.focus(); },
-  golpes: function(b){ var g = b.dataset.g, r = S.ronda; r.golpes[r.hoyo] = g === '' ? null : g === 'x' ? 'x' : Number(g); if (g === '' || g === 'x') r.putts[r.hoyo] = null; cambio(); },
+  golpes: function(b){ var g = b.dataset.g, r = S.ronda; r.golpes[r.hoyo] = g === '' ? null : g === 'x' ? 'x' : Number(g); if (g === '' || g === 'x') r.putts[r.hoyo] = null; if (g === '' && r.rivalGolpes) r.rivalGolpes[r.hoyo] = null; cambio(); },
+  rival: function(b){ var r = S.ronda, i = r.hoyo, v = b.dataset.g, n = v === 'g' || v === 'e' || v === 'p' ? v : Number(v); if (!r.rivalGolpes) return; r.rivalGolpes[i] = r.rivalGolpes[i] === n ? null : n; cambio(); },
+  'rival-mas': function(){ var r = S.ronda, i = r.hoyo; if (!r.rivalGolpes) return; var g = r.rivalGolpes[i]; r.rivalGolpes[i] = typeof g === 'number' ? Math.min(g + 1, 20) : r.par[i] + 4; cambio(); },
   putts: function(b){
     var r = S.ronda, i = r.hoyo, g = r.golpes[i], act = r.putts[i], p;
     if (b.dataset.p === 'mas') p = typeof act === 'number' && act >= 4 ? Math.min(act + 1, 9) : 4;
@@ -638,8 +839,8 @@ var ACC = {
   mas: function(){ var r = S.ronda, g = r.golpes[r.hoyo], p = r.par[r.hoyo]; r.golpes[r.hoyo] = typeof g === 'number' ? Math.min(g + 1, 20) : p + 4; cambio(); },
   terminar: function(){
     var t = resumenRonda(S.ronda);
-    if (!t.jugados) return avisar('Todavía no cargó ningún hoyo.');
-    preguntar('Terminar la ronda', t.completa ? 'Se guarda en el historial con ' + t.golpes + ' golpes, neto ' + t.neto + ' y ' + t.puntos + ' puntos.' + (t.levantados ? ' Los golpes y el neto no incluyen ' + (t.levantados === 1 ? 'el hoyo levantado.' : 'los ' + t.levantados + ' hoyos levantados.') : '') :'Faltan ' + (18 - t.jugados) + ' hoyos. Se guarda como ronda incompleta.', 'Guardar ronda', 'Seguir jugando', false,
+    if (!t.jugados && !(modalidadDe(S.ronda) === 'match' && resumenMatch(S.ronda).jugados)) return avisar('Todavía no cargó ningún hoyo.');
+    preguntar('Terminar la ronda', (t.completa ? 'Se guarda en el historial con ' + t.golpes + ' golpes, neto ' + t.neto + ' y ' + t.puntos + ' puntos.' + (t.levantados ? ' Los golpes y el neto no incluyen ' + (t.levantados === 1 ? 'el hoyo levantado.' : 'los ' + t.levantados + ' hoyos levantados.') : '') :'Faltan ' + (18 - t.jugados) + ' hoyos. Se guarda como ronda incompleta.') + (modalidadDe(S.ronda) === 'medal' ? '' : ' ' + textoModalidad(S.ronda) + '.'), 'Guardar ronda', 'Seguir jugando', false,
       function(){ var r = S.ronda; delete r.hoyo; r.guardada = new Date().toISOString(); S.historial.unshift(r); S.ronda = null; S.vista = 'historial'; ui.detalle = r.id; });
   },
   descartar: function(){ preguntar('Descartar la ronda', 'Se pierden los golpes cargados en esta ronda. No se puede deshacer.', 'Descartar', 'Seguir jugando', true, function(){ S.ronda = null; }); },
@@ -692,10 +893,15 @@ document.addEventListener('input', function(e){
   var my = /^yd-(palo|aire|total)-(\d+)$/.exec(e.target.id);
   if (my){ var fila = S.yardas[Number(my[2])]; if (fila){ var lim = my[1] === 'palo' ? e.target.value.slice(0, 24) : e.target.value.replace(/[^0-9]/g, '').slice(0, 4); if (lim !== e.target.value) e.target.value = lim; fila[my[1]] = lim; guardar(); } return; }
   if (e.target.id === 'txt-apuntes'){ S.apuntes = e.target.value.slice(0, 4000); guardar(); return; }
+  if (e.target.id === 'inp-rival-nombre' || e.target.id === 'inp-rival-valor'){
+    if (e.target.id === 'inp-rival-nombre') S.rival.nombre = e.target.value.slice(0, 24); else S.rival.valor = e.target.value.slice(0, 6);
+    guardar(); var hr = leerRival(cancha(S.canchaSel));
+    document.getElementById('err-rival').hidden = !(hr != null && isNaN(hr)); document.getElementById('btn-empezar').disabled = !puedeEmpezar(); document.getElementById('previa').innerHTML = htmlPrevia(); return;
+  }
   if (e.target.id !== 'inp-indice') return;
   ui.indiceTexto = e.target.value; S.indice = leerIndice(e.target.value); guardar();
   var malo = S.indice != null && isNaN(S.indice);
-  document.getElementById('err-indice').hidden = !malo; document.getElementById('btn-empezar').disabled = S.indice == null || malo; document.getElementById('previa').innerHTML = htmlPrevia();
+  document.getElementById('err-indice').hidden = !malo; document.getElementById('btn-empezar').disabled = !puedeEmpezar(); document.getElementById('previa').innerHTML = htmlPrevia();
 });
 document.getElementById('arch-img').addEventListener('change', function(e){
   var d = ui.destinoImg, fs = Array.prototype.slice.call(e.target.files || []); if (!d || !fs.length) return;
@@ -715,6 +921,8 @@ document.getElementById('arch-img').addEventListener('change', function(e){
 document.addEventListener('change', function(e){
   if (e.target.id === 'sel-cancha'){ S.canchaSel = e.target.value; guardar(); document.getElementById('previa').innerHTML = htmlPrevia(); }
   if (e.target.id === 'sel-pct'){ S.pct = Number(e.target.value); guardar(); document.getElementById('previa').innerHTML = htmlPrevia(); }
+  if (e.target.id === 'sel-modalidad'){ S.modalidad = e.target.value; cambio(); }
+  if (e.target.id === 'sel-rival-tipo'){ S.rival.tipo = e.target.value === 'indice' ? 'indice' : 'juego'; S.rival.valor = ''; cambio(); var er = document.getElementById('inp-rival-valor'); if (er) er.focus(); }
 });
 
 /* ---------- Arranque ---------- */

@@ -2,7 +2,7 @@
 const fs = require('fs'), path = require('path');
 const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
 const bloque = html.match(/\/\* <logica>[\s\S]*?\/\* <\/logica> \*\//);
-eval(bloque[0] + ';globalThis.L={redondear,handicapCancha,handicapJuego,golpesRecibidos,puntosStableford,resumenRonda,validarCancha,puttsValidos,greenEnRegulacion,CANCHAS_AAG};');
+eval(bloque[0] + ';globalThis.L={redondear,handicapCancha,handicapJuego,golpesRecibidos,puntosStableford,resumenRonda,validarCancha,puttsValidos,greenEnRegulacion,golpesMatch,hoyoMatch,resumenMatch,textoMatch,resumenContraPar,CANCHAS_AAG};');
 const L = globalThis.L; let fallas = 0;
 const ok = (nombre, cond, extra) => { if (!cond) fallas++; console.log((cond ? 'OK    ' : 'FALLA ') + nombre + (extra ? ' -> ' + extra : '')); };
 const suma = a => a.reduce((x, y) => x + y, 0);
@@ -42,4 +42,47 @@ ok('hoyo en uno: 1 golpe y 0 putts vale; putts iguales o mayores que los golpes 
 ok('green en regulacion: par 4 en 4 golpes con 2 putts si; en 5 con 2 putts no; par 3 en 3 con 1 putt no', L.greenEnRegulacion(4, 4, 2) && !L.greenEnRegulacion(4, 5, 2) && L.greenEnRegulacion(5, 4, 2) && L.greenEnRegulacion(3, 3, 2) && !L.greenEnRegulacion(3, 3, 1));
 const viejo = L.resumenRonda(Object.assign({}, base, { golpes: c.par.map(p => p + 1) }));
 ok('ronda vieja sin putts: se calcula igual y figura sin putts', viejo.golpes === 90 && viejo.conPutts === 0 && viejo.hoyos.every(x => x.putts === null));
+/* Modalidades: match play y contra el par. Cancha: Villa Allende (hcp 1 en el hoyo 3, hcp 2 en el 11, hcp 3 en el 5). */
+const nul = () => c.par.map(() => null), bog = () => c.par.map(p => p + 1);
+const gm = (a, b) => c.hcp.map(h => L.golpesMatch(a, b, h));
+ok('match 15 contra 18: el rival recibe 3 golpes, en los hoyos 3, 5 y 11; usted ninguno', gm(15, 18).every(x => x.yo === 0) && suma(gm(15, 18).map(x => x.rival)) === 3 && [2, 4, 10].every(i => gm(15, 18)[i].rival === 1));
+ok('match 18 contra 15: los 3 golpes los recibe usted; 10 contra 10: nadie', suma(gm(18, 15).map(x => x.yo)) === 3 && gm(18, 15).every(x => x.rival === 0) && gm(10, 10).every(x => x.yo === 0 && x.rival === 0));
+ok('match +2 contra 8: el rival recibe 10; 5 contra 25: recibe 20, dos en los hcp 1 y 2', suma(gm(-2, 8).map(x => x.rival)) === 10 && suma(gm(5, 25).map(x => x.rival)) === 20 && gm(5, 25)[2].rival === 2 && gm(5, 25)[10].rival === 2 && gm(5, 25)[4].rival === 1);
+ok('hoyo de match: gana, pierde y empata con la ventaja', L.hoyoMatch(4, 5, 0, 0) === 'g' && L.hoyoMatch(5, 5, 0, 1) === 'p' && L.hoyoMatch(5, 6, 0, 1) === 'e' && L.hoyoMatch(6, 5, 1, 0) === 'e');
+ok('hoyo de match: levantar es perder, lo concedido manda, sin datos queda sin definir', L.hoyoMatch('x', 5, 0, 0) === 'p' && L.hoyoMatch('x', null, 0, 0) === 'p' && L.hoyoMatch('x', 'g', 0, 0) === 'g' && L.hoyoMatch(null, 'e', 0, 0) === 'e' && L.hoyoMatch(4, null, 0, 0) === null && L.hoyoMatch(null, 5, 0, 0) === null);
+const partido = (golpes, rivalGolpes, hj, hjr, orden) => L.resumenMatch({ hJuego: hj, rival: { hJuego: hjr }, hcp: c.hcp, par: c.par, golpes, rivalGolpes, orden });
+/* Mano a mano: gana los hoyos 1, 2 y 3 y empata el resto. */
+const mio = c.par.slice(), suyo = c.par.slice(); suyo[0]++; suyo[1]++; suyo[2]++;
+const h15 = partido(mio.map((g, i) => i < 15 ? g : null), suyo, 10, 10);
+ok('3 arriba con 3 por jugar: dormie y sigue el partido', !h15.terminado && h15.dormie && h15.dif === 3 && h15.faltan === 3 && L.textoMatch(h15) === '3 arriba');
+const h16 = partido(mio.map((g, i) => i < 16 ? g : null), suyo, 10, 10);
+ok('3 arriba con 2 por jugar: gano 3 y 2', h16.terminado && L.textoMatch(h16) === 'Ganó 3 y 2' && h16.jugados === 16);
+const suyo2 = suyo.slice(); suyo2[16]--; suyo2[17]--; const h18 = partido(mio, suyo2, 10, 10);
+ok('los hoyos jugados despues de definido no cuentan: sigue 3 y 2', L.textoMatch(h18) === 'Ganó 3 y 2' && !h18.hoyos[16].cuenta && !h18.hoyos[17].cuenta && h18.hoyos[16].res === 'p' && h18.perdidos === 0);
+const s1 = c.par.slice(); s1[0]++; ok('gana el hoyo 1 y empata el resto: gano 1 arriba en el 18', L.textoMatch(partido(mio, s1, 10, 10)) === 'Ganó 1 arriba');
+ok('todos los hoyos empatados: empatado', L.textoMatch(partido(mio, mio, 10, 10)) === 'Empatado' && partido(mio, mio, 10, 10).empatados === 18);
+const s18 = c.par.slice(); s18[17]--; ok('pierde solo el 18: perdio 1 abajo', L.textoMatch(partido(mio, s18, 10, 10)) === 'Perdió 1 abajo');
+const s10 = c.par.map((p, i) => i < 10 ? p + 1 : p), h10 = partido(mio, s10, 10, 10);
+ok('gana los diez primeros: gano 10 y 8', L.textoMatch(h10) === 'Ganó 10 y 8' && h10.jugados === 10);
+/* Salida por el 10: pierde el 10, 11 y 12 y empata el resto. El partido se define en el hoyo 7 (el 16.º jugado). */
+const sd = c.par.slice(); sd[9]--; sd[10]--; sd[11]--; const ord10 = [9, 10, 11, 12, 13, 14, 15, 16, 17, 0, 1, 2, 3, 4, 5, 6, 7, 8];
+const hd = partido(mio, sd, 10, 10, ord10), hn = partido(mio, sd, 10, 10);
+ok('salida por el 10: perdio 3 y 2 y no cuentan los hoyos 8 y 9', L.textoMatch(hd) === 'Perdió 3 y 2' && !hd.hoyos[7].cuenta && !hd.hoyos[8].cuenta && hd.hoyos[17].cuenta && hd.hoyos[6].dif === -3);
+ok('sin orden guardado se toma la salida por el 1: no cuentan el 17 y el 18', L.textoMatch(hn) === 'Perdió 3 y 2' && !hn.hoyos[16].cuenta && !hn.hoyos[17].cuenta && hn.hoyos[7].cuenta);
+/* Con ventaja: 15 contra 18, los dos hacen bogey en todos. El rival gana los hoyos 3, 5 y 11, donde recibe golpe. */
+const hv = partido(bog(), bog(), 15, 18);
+ok('con ventaja: pierde los hoyos 3, 5 y 11 y el partido 3 y 2', hv.hoyos[2].res === 'p' && hv.hoyos[4].res === 'p' && hv.hoyos[10].res === 'p' && hv.hoyos[0].res === 'e' && L.textoMatch(hv) === 'Perdió 3 y 2' && hv.ventaja === -3);
+const hv2 = partido(bog(), bog(), 18, 15);
+ok('con la ventaja a favor: gana esos mismos hoyos y el partido 3 y 2', L.textoMatch(hv2) === 'Ganó 3 y 2' && hv2.ventaja === 3 && hv2.hoyos[2].recYo === 1);
+const gc = nul(), rc = nul(); rc[0] = 'g'; gc[1] = 'x'; gc[2] = 4; const hc2 = partido(gc, rc, 10, 10);
+ok('hoyo concedido cuenta sin golpes; levantado se pierde; con golpes solos queda sin definir', hc2.jugados === 2 && hc2.ganados === 1 && hc2.perdidos === 1 && hc2.hoyos[2].res === null && L.textoMatch(hc2) === 'Empatados');
+ok('match sin hoyos: sin empezar', L.textoMatch(partido(nul(), nul(), 10, 10)) === 'Sin empezar');
+ok('ronda de match vieja o sin rival no rompe el calculo', L.resumenMatch({ hJuego: 10, hcp: c.hcp, par: c.par, golpes: nul() }).jugados === 0);
+const cp = L.resumenContraPar({ hJuego: 15, par: c.par, hcp: c.hcp, golpes: bog() });
+ok('contra el par, juego 15, todo en bogey: 15 empatados y 3 perdidos (-3)', cp.jugados === 18 && cp.empatados === 15 && cp.perdidos === 3 && cp.dif === -3 && cp.hoyos[0].res === 'p' && cp.hoyos[9].res === 'p' && cp.hoyos[17].res === 'p');
+const cp2 = L.resumenContraPar({ hJuego: 15, par: c.par, hcp: c.hcp, golpes: c.par.slice() });
+ok('contra el par, juego 15, todo en par: 15 ganados y 3 empatados (+15)', cp2.ganados === 15 && cp2.empatados === 3 && cp2.dif === 15);
+const gp = nul(); gp[0] = 'x'; gp[2] = 4; const cp3 = L.resumenContraPar({ hJuego: 15, par: c.par, hcp: c.hcp, golpes: gp });
+ok('contra el par: levantar pierde el hoyo; los hoyos sin jugar no cuentan', cp3.jugados === 2 && cp3.perdidos === 1 && cp3.ganados === 1 && cp3.dif === 0);
+ok('las modalidades no cambian golpes, neto ni Stableford', L.resumenRonda({ hJuego: 15, par: c.par, hcp: c.hcp, golpes: bog(), modalidad: 'match', rival: { hJuego: 18 }, rivalGolpes: bog() }).puntos === 33);
 console.log(fallas ? 'FALLAS: ' + fallas : 'TODO BIEN'); process.exit(fallas ? 1 : 0);

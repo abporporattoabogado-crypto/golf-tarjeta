@@ -30,6 +30,18 @@ Consejos generales de golf ordenados por situación (antes de jugar, estrategia,
 - Stableford: 2 puntos por el par neto, uno más por cada golpe menos, nunca menos de cero.
 - Putts: se anotan aparte en cada hoyo y ya están incluidos en los golpes; no se suman. Con ellos se calculan el total, el promedio por hoyo, los hoyos con tres putts o más y los greens en regulación (llegar al green con dos golpes menos que el par, o menos).
 
+## Modalidades
+
+Al empezar la ronda se elige la modalidad. En las tres se siguen contando los golpes, el neto, el Stableford y los putts.
+
+- **Medal y Stableford:** la tarjeta de siempre, para un jugador.
+- **Match play contra un rival:** se carga el nombre del rival y su hándicap de juego (o su índice, y la app lo calcula con la misma cancha, tee y porcentaje). La ventaja es la diferencia entre los dos hándicaps de juego: el más bajo juega sin golpes y el otro recibe la diferencia, en los hoyos de hándicap más bajo. En cada hoyo se anotan los golpes de los dos, o quién lo ganó si se concedió. Levantar la pelota es perder el hoyo. El partido termina cuando la diferencia es mayor que los hoyos que faltan («3 y 2»); los hoyos que se jueguen después no cuentan para el match. La app recuerda el orden en que se cargaron los hoyos, por si se sale por el 10.
+- **Contra el par:** sin rival. En cada hoyo se compara el neto con el par: menos gana el hoyo, igual lo empata, más (o levantar) lo pierde. El resultado es ganados menos perdidos.
+
+Las Reglas de Hándicap (Apéndice C) recomiendan 100 % del hándicap de cancha para match play individual; el porcentaje se elige al empezar: https://www.usga.org/handicapping/roh/Content/rules/Appendix%20C%20Handicap%20Allowances.htm
+
+El nombre del rival y sus golpes se guardan solo en el teléfono, con la ronda.
+
 ## Archivos
 
 - `index.html`: toda la app.
