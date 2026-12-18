@@ -1,4 +1,4 @@
-# Tarjeta de golf
+# Justiz Golf
 
 App web para el celular que lleva la tarjeta de una ronda de golf: se cargan los golpes hoyo por hoyo y calcula el hándicap de juego, el neto y los puntos Stableford.
 
