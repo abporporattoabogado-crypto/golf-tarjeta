@@ -12,6 +12,11 @@ Córdoba Golf Club (Villa Allende), Valle del Golf, Ascochinga (C. F. Aérea), L
 
 Par, hándicap de cada hoyo, yardas, slope y calificación corresponden al tee Blanco según la app Matriculados de la Asociación Argentina de Golf al 17/12/2026. Si un club cambia su tarjeta, se corrige desde la sección Canchas de la app.
 
+## Guía y notas por hoyo
+
+- **Guía de La Cumbre:** una línea por hoyo, resumida con palabras propias a partir de la descripción que el club publica en lacumbregolf.com. Cada hoyo enlaza a la página y al video del club. Los textos y videos originales pertenecen a La Cumbre Golf Club.
+- **Notas propias:** cada jugador puede escribir sus notas por hoyo en cualquier cancha. Quedan solo en su teléfono.
+
 ## Cálculo
 
 - Hándicap de cancha = índice × slope ÷ 113 + (calificación − par).

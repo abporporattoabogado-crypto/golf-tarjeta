@@ -112,6 +112,13 @@ table.tj{border-collapse:collapse;width:100%;font:500 18px/1 var(--f-num);font-v
 .tj .g.sobre2{border:3px double var(--tinta2);line-height:20px}
 .tj input{width:46px;min-height:36px;text-align:center;background:var(--papel);border:1px solid var(--linea);border-radius:6px;padding:4px 2px;font:600 18px/1 var(--f-num)}
 .leyenda{font-size:13px;color:var(--tinta2);margin:0}
+a{color:var(--verde)}
+a.btn{display:flex;align-items:center;justify-content:center;text-align:center;text-decoration:none}
+a.btn.sua{color:var(--tinta2)}
+.btn.ch{min-height:42px;font-size:16px;padding:8px 10px}
+.guia{margin:0;font-size:15px;line-height:1.35}
+.guia span{display:block;font:600 12px/1.4 var(--f-num);letter-spacing:.08em;text-transform:uppercase;color:var(--tinta2)}
+.apunte{margin:0;padding:8px 10px;border-left:3px solid var(--verde);background:var(--verde-suave);border-radius:0 6px 6px 0;white-space:pre-wrap;overflow-wrap:anywhere}
 .item{display:flex;justify-content:space-between;align-items:center;gap:12px;width:100%;text-align:left;background:var(--hoja);border:1px solid var(--linea);border-radius:10px;padding:12px 14px;cursor:pointer}
 .item .a{min-width:0}
 .item .a b{display:block;font-weight:600;overflow-wrap:anywhere}
@@ -178,6 +185,7 @@ function validarCancha(c){
   if (!c.nombre || !String(c.nombre).trim()) e.push('Falta el nombre de la cancha.');
   if (!(c.slope >= 55 && c.slope <= 155)) e.push('El slope debe estar entre 55 y 155.');
   if (!(c.calificacion >= 50 && c.calificacion <= 85)) e.push('La calificación debe estar entre 50 y 85.');
+  if (c.enlaceHoyo && !/^https:\/\/[^\s"'<>]+$/.test(String(c.enlaceHoyo).trim())) e.push('La página del club debe empezar con https:// y no llevar espacios.');
   if (!c.par || c.par.length !== 18 || !c.hcp || c.hcp.length !== 18) { e.push('La cancha debe tener 18 hoyos.'); return e; }
   for (i = 0; i < 18; i++){ if (!(c.par[i] >= 3 && c.par[i] <= 6 && Math.floor(c.par[i]) === c.par[i])) { e.push('El par del hoyo ' + (i+1) + ' debe ser 3, 4, 5 o 6.'); break; } }
   var vistos = {};
@@ -201,7 +209,7 @@ var CANCHAS_AAG = [
   { id:'ascochinga', nombre:'Ascochinga (C. F. Aérea)', tee:'Blanco', slope:129, calificacion:70.4,
     par:[4,3,4,4,3,5,4,4,4, 4,5,4,4,3,4,3,5,4], hcp:[3,9,7,1,15,17,5,13,11, 4,6,10,2,18,14,12,16,8],
     yardas:[378,155,378,404,148,487,327,364,379, 379,548,324,427,152,334,137,518,309] },
-  { id:'la-cumbre', nombre:'La Cumbre Golf Club', tee:'Blanco', slope:113, calificacion:67.0,
+  { id:'la-cumbre', nombre:'La Cumbre Golf Club', tee:'Blanco', slope:113, calificacion:67.0, enlaceHoyo:'https://lacumbregolf.com/golf/el-campo/hoyo-{n}/',
     par:[4,3,4,4,3,5,3,4,5, 3,4,3,5,4,4,3,4,5], hcp:[1,17,3,7,15,5,9,13,11, 16,8,18,2,14,4,10,6,12],
     yardas:[412,179,405,347,160,544,160,323,452, 143,385,66,493,242,398,143,370,473] },
   { id:'alta-gracia', nombre:'Alta Gracia Golf Club', tee:'Blanco', slope:129, calificacion:71.6,
@@ -226,6 +234,18 @@ function guardar(){ try { localStorage.setItem(CLAVE, JSON.stringify(S)); } catc
 function suma(a, d, h){ var s = 0; for (var i = d; i < h; i++) s += Number(a[i]) || 0; return s; }
 function cancha(id){ for (var i = 0; i < S.canchas.length; i++) if (S.canchas[i].id === id) return S.canchas[i]; return S.canchas[0]; }
 function parTotal(c){ return suma(c.par, 0, 18); }
+function canchaExacta(id){ for (var i = 0; i < S.canchas.length; i++) if (S.canchas[i].id === id) return S.canchas[i]; return null; }
+/* Notas propias del jugador, una por hoyo. Se guardan con la cancha, solo en este teléfono. */
+function notasDe(c){ if (!Array.isArray(c.notas) || c.notas.length !== 18){ c.notas = []; for (var i = 0; i < 18; i++) c.notas.push(''); } return c.notas; }
+/* Dirección de la página del hoyo en el sitio del club; {n} es el número del hoyo. Solo se aceptan direcciones https. */
+function enlaceHoyo(c, n){ var e = c && c.enlaceHoyo ? String(c.enlaceHoyo).trim() : ''; return /^https:\/\/[^\s"'<>]+$/.test(e) ? e.split('{n}').join(n) : ''; }
+/* Completa lo que le falte a las canchas guardadas por versiones anteriores de la app. */
+function normalizar(){
+  S.canchas.forEach(function(c){
+    var n = notasDe(c); for (var i = 0; i < 18; i++) n[i] = typeof n[i] === 'string' ? n[i].slice(0, 300) : '';
+    if (c.enlaceHoyo === undefined) CANCHAS_AAG.forEach(function(d){ if (d.id === c.id && d.enlaceHoyo) c.enlaceHoyo = d.enlaceHoyo; });
+  });
+}
 
 /* ---------- Formato ---------- */
 function h(s){ return String(s == null ? '' : s).replace(/[&<>"']/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
@@ -238,6 +258,29 @@ function leerIndice(t){ var s = String(t == null ? '' : t).trim().replace(',', '
 function textoIndice(n){ return n == null ? '' : n < 0 ? '+' + dec(-n, 1) : dec(n, 1); }
 function textoPct(p){ return p === 37.5 ? '3/8' : p + ' %'; }
 function textoJuego(n){ return n < 0 ? '+' + (-n) : String(n); }
+/* Guía de juego por hoyo. Resumen propio, en pocas palabras, de la descripción que publica cada club en su sitio. */
+var GUIAS = {
+  'la-cumbre': { fuente:'La Cumbre Golf Club', textos:[
+    'Drive largo por la derecha para abrir el ángulo. Green angosto con bunkers.',
+    'Bunkers y viento de la sierra: elija bien el palo. Tiro alto para frenar la pelota.',
+    'Coloque el drive lejos del rough y los árboles para tener ángulo al green.',
+    'Salida con madera o hierro largo al fairway. Green con bunkers a los dos lados y fuera de límites atrás.',
+    'Tiro preciso: bunkers alrededor del green y fuera de límites a izquierda y derecha.',
+    'El más largo: juegue a tres golpes. Fuera de límites a la derecha, árboles a los dos lados y green con mucha pendiente.',
+    'Fuera de límites a la derecha. Bunkers y ondulaciones defienden el green.',
+    'Corto y estratégico: el green no se ve desde la salida y recibe pocos tiros. Buena chance de birdie.',
+    'Bunkers grandes y caídas fuertes junto al green. Los pegadores largos pueden llegar de dos.',
+    'Corto, entre muros de piedra. Green complejo: controle el efecto y lea bien la caída.',
+    'El fairway no se ve desde la salida. Segundo tiro con la distancia justa: bunkers y caídas en el green.',
+    'Tiro ciego y muy corto a un green chico, con bunkers y barrancos. Importa la precisión, no la distancia.',
+    'Fuera de límites a la derecha de la salida y viento fuerte. Green defendido por bunkers y por el terreno.',
+    'Riesgo y premio: se puede buscar el green de uno, con fuera de límites a los lados y atrás. Lo seguro es salir con hierro. Green elevado con bunkers profundos.',
+    'Dogleg a la derecha. Salida firme a un fairway que no perdona; el green rechaza los tiros flojos.',
+    'Hierro medio según el viento y la bandera. Cuidado con el bunker de la derecha; green con ondulaciones.',
+    'Fairway ciego: salida precisa. Banderas cerca de caídas fuertes, con riesgo de tres putts.',
+    'Pase la arboleda con el drive. Se puede llegar de dos, con el club house a la vista.' ] }
+};
+function guiaHoyo(canchaId, i){ var g = GUIAS[canchaId]; return g && g.textos[i] ? g : null; }
 var NOMBRES = { '-3':'Albatros', '-2':'Eagle', '-1':'Birdie', '0':'Par', '1':'Bogey', '2':'Doble', '3':'Triple' };
 
 /* ---------- Vista: nueva ronda ---------- */
@@ -284,9 +327,17 @@ function htmlHoyo(r, t){
   chips += '<button type="button" data-acc="golpes" data-g="x" aria-pressed="' + (g === 'x') + '"><b>✕</b><span>Levanté</span></button>';
   var res = g === 'x' ? '<b class="num">0</b><span>puntos: levantó la pelota</span>' : typeof g === 'number' ? '<b class="num">' + g + '</b><span>golpes</span><b class="num">' + x.neto + '</b><span>neto</span><b class="num">' + x.puntos + '</b><span>' + (x.puntos === 1 ? 'punto' : 'puntos') + '</span>' : '<span>Toque los golpes de este hoyo.</span>';
   var tira = t.hoyos.map(function(y, k){ return '<button type="button" data-acc="hoyo" data-i="' + k + '" class="' + (y.golpes != null ? 'hecho' : '') + (k === i ? ' actual' : '') + '" aria-label="Hoyo ' + (k + 1) + '">' + (k + 1) + '</button>'; }).join('');
+  var c = canchaExacta(r.canchaId), extra = '', guia = guiaHoyo(r.canchaId, i);
+  if (guia) extra += '<p class="guia"><span>Según ' + h(guia.fuente) + '</span>' + h(guia.textos[i]) + '</p>';
+  if (c){
+    var nota = notasDe(c)[i], url = enlaceHoyo(c, x.n);
+    if (ui.notaAbierta) extra += '<div class="campo"><label for="nota-hoyo">Mis notas del hoyo ' + x.n + '</label><textarea id="nota-hoyo" rows="3" maxlength="300" placeholder="Dónde apuntar, qué evitar, qué palo usar">' + h(nota) + '</textarea></div>';
+    else if (nota) extra += '<p class="apunte">' + h(nota) + '</p>';
+    extra += '<div class="fila"><button type="button" class="btn sua ch" data-acc="nota">' + (ui.notaAbierta ? 'Cerrar notas' : nota ? 'Editar notas' : 'Agregar notas') + '</button>' + (url ? '<a class="btn sua ch" href="' + h(url) + '" target="_blank" rel="noopener">Video del club ↗</a>' : '') + '</div>';
+  }
   return '<nav class="tira" aria-label="Hoyos">' + tira + '</nav>' +
     '<section class="panel"><div class="hoyo-cab"><div class="hoyo-num num"><small>Hoyo</small>' + x.n + '</div>' +
-    '<dl class="hoyo-dat"><dt>Par</dt><dd>' + x.par + '</dd><dt>Hcp</dt><dd>' + x.hcp + '</dd><dt>Yardas</dt><dd>' + r.yardas[i] + '</dd><dt>Recibe</dt><dd>' + x.recibe + '</dd></dl></div>' +
+    '<dl class="hoyo-dat"><dt>Par</dt><dd>' + x.par + '</dd><dt>Hcp</dt><dd>' + x.hcp + '</dd><dt>Yardas</dt><dd>' + r.yardas[i] + '</dd><dt>Recibe</dt><dd>' + x.recibe + '</dd></dl></div>' + extra +
     '<div class="chips">' + chips + '</div><div class="res-hoyo">' + res + '</div>' +
     '<div class="fila"><button type="button" class="btn sua" data-acc="ant"' + (i === 0 ? ' disabled' : '') + '>◀ Anterior</button>' +
     (g != null ? '<button type="button" class="btn sua" data-acc="golpes" data-g="">Borrar</button>' : '') +
@@ -323,11 +374,14 @@ function vistaCanchas(){
   if (ui.editar){
     var b = ui.borrador, filas = '';
     for (var i = 0; i < 18; i++) filas += (i === 9 ? '<tr class="sub"><td colspan="4">Vuelta</td></tr>' : '') + '<tr><td class="h">' + (i + 1) + '</td><td><input id="ed-par-' + i + '" inputmode="numeric" value="' + h(b.par[i]) + '" aria-label="Par del hoyo ' + (i + 1) + '"></td><td><input id="ed-hcp-' + i + '" inputmode="numeric" value="' + h(b.hcp[i]) + '" aria-label="Hándicap del hoyo ' + (i + 1) + '"></td><td><input id="ed-yd-' + i + '" inputmode="numeric" value="' + h(b.yardas[i]) + '" aria-label="Yardas del hoyo ' + (i + 1) + '"></td></tr>';
-    var original = CANCHAS_AAG.some(function(c){ return c.id === b.id; });
+    var original = CANCHAS_AAG.some(function(c){ return c.id === b.id; }), notasEd = '';
+    for (var k = 0; k < 18; k++){ var u = enlaceHoyo(b, k + 1); notasEd += '<div class="campo"><label for="ed-nota-' + k + '">Hoyo ' + (k + 1) + (u ? ' · <a href="' + h(u) + '" target="_blank" rel="noopener">video del club ↗</a>' : '') + '</label><input id="ed-nota-' + k + '" maxlength="300" value="' + h(notasDe(b)[k]) + '"></div>'; }
     return '<section class="panel"><h2>' + (ui.editar === 'nueva' ? 'Agregar cancha' : 'Editar cancha') + '</h2>' +
       '<div class="campo"><label for="ed-nombre">Nombre</label><input id="ed-nombre" value="' + h(b.nombre) + '"></div>' +
       '<div class="fila"><div class="campo"><label for="ed-tee">Tee</label><input id="ed-tee" value="' + h(b.tee) + '"></div><div class="campo"><label for="ed-slope">Slope</label><input id="ed-slope" inputmode="numeric" value="' + h(b.slope) + '"></div><div class="campo"><label for="ed-cal">Calificación</label><input id="ed-cal" inputmode="decimal" value="' + h(String(b.calificacion).replace('.', ',')) + '"></div></div>' +
       '<div class="tabla-caja"><table class="tj"><thead><tr><th>Hoyo</th><th>Par</th><th>Hcp</th><th>Yardas</th></tr></thead><tbody>' + filas + '</tbody></table></div>' +
+      '<h2>Notas por hoyo</h2><p class="nota">Son suyas y quedan solo en este teléfono. Durante la ronda aparecen en cada hoyo.</p>' + notasEd +
+      '<div class="campo"><label for="ed-enlace">Página de cada hoyo en el sitio del club (opcional)</label><input id="ed-enlace" inputmode="url" autocapitalize="off" placeholder="https://…/hoyo-{n}/" value="' + h(b.enlaceHoyo || '') + '"></div><p class="nota">Escriba {n} donde va el número del hoyo.</p>' +
       ui.errores.map(function(e){ return '<p class="error">' + h(e) + '</p>'; }).join('') +
       '<div class="fila"><button type="button" class="btn sua" data-acc="cancelar-edicion">Cancelar</button><button type="button" class="btn pri" data-acc="guardar-cancha">Guardar cancha</button></div>' +
       (ui.editar !== 'nueva' ? '<div class="fila">' + (original ? '<button type="button" class="btn sua" data-acc="restaurar-cancha">Volver a los datos de la AAG</button>' : '<button type="button" class="btn pel" data-acc="borrar-cancha">Borrar esta cancha</button>') + '</div>' : '') + '</section>';
@@ -338,8 +392,8 @@ function vistaCanchas(){
 function leerBorrador(){
   var b = ui.borrador, n = function(id){ var e = document.getElementById(id); return e ? Number(String(e.value).trim().replace(',', '.')) : NaN; };
   b.nombre = document.getElementById('ed-nombre').value.trim(); b.tee = document.getElementById('ed-tee').value.trim() || 'Único';
-  b.slope = n('ed-slope'); b.calificacion = n('ed-cal');
-  for (var i = 0; i < 18; i++){ b.par[i] = n('ed-par-' + i); b.hcp[i] = n('ed-hcp-' + i); var y = n('ed-yd-' + i); b.yardas[i] = isFinite(y) && y >= 0 ? Math.round(y) : 0; }
+  b.slope = n('ed-slope'); b.calificacion = n('ed-cal'); b.enlaceHoyo = document.getElementById('ed-enlace').value.trim(); notasDe(b);
+  for (var i = 0; i < 18; i++){ b.par[i] = n('ed-par-' + i); b.hcp[i] = n('ed-hcp-' + i); var y = n('ed-yd-' + i); b.yardas[i] = isFinite(y) && y >= 0 ? Math.round(y) : 0; b.notas[i] = document.getElementById('ed-nota-' + i).value.slice(0, 300); }
 }
 
 /* ---------- Pintado, diálogos y avisos ---------- */
@@ -383,9 +437,10 @@ var ACC = {
     S.modo = 'hoyo'; cambio();
   },
   modo: function(b){ S.modo = b.dataset.m; cambio(); },
-  hoyo: function(b){ S.ronda.hoyo = Number(b.dataset.i); cambio(); },
-  ant: function(){ if (S.ronda.hoyo > 0) S.ronda.hoyo--; cambio(); },
-  sig: function(){ if (S.ronda.hoyo < 17) S.ronda.hoyo++; cambio(); },
+  hoyo: function(b){ S.ronda.hoyo = Number(b.dataset.i); ui.notaAbierta = false; cambio(); },
+  ant: function(){ if (S.ronda.hoyo > 0) S.ronda.hoyo--; ui.notaAbierta = false; cambio(); },
+  sig: function(){ if (S.ronda.hoyo < 17) S.ronda.hoyo++; ui.notaAbierta = false; cambio(); },
+  nota: function(){ ui.notaAbierta = !ui.notaAbierta; pintar(); var e = document.getElementById('nota-hoyo'); if (e) e.focus(); },
   golpes: function(b){ var g = b.dataset.g, r = S.ronda; r.golpes[r.hoyo] = g === '' ? null : g === 'x' ? 'x' : Number(g); cambio(); },
   mas: function(){ var r = S.ronda, g = r.golpes[r.hoyo], p = r.par[r.hoyo]; r.golpes[r.hoyo] = typeof g === 'number' ? Math.min(g + 1, 20) : p + 4; cambio(); },
   terminar: function(){
@@ -405,17 +460,17 @@ var ACC = {
     var d = null; try { d = JSON.parse(document.getElementById('txt-respaldo').value); } catch(e){}
     if (!d || d.app !== 'golf-tarjeta' || !Array.isArray(d.canchas) || !Array.isArray(d.historial) || d.canchas.some(function(c){ return validarCancha(c).length; })) { document.getElementById('err-respaldo').hidden = false; return; }
     preguntar('Restaurar el respaldo', 'Reemplaza las ' + S.historial.length + ' rondas y las canchas de este teléfono por las ' + d.historial.length + ' rondas del respaldo.', 'Restaurar', 'Cancelar', true,
-      function(){ S.historial = d.historial; S.canchas = d.canchas; if (typeof d.indice === 'number') S.indice = d.indice; S.canchaSel = d.canchas[0].id; ui.restaurar = false; });
+      function(){ S.historial = d.historial; S.canchas = d.canchas; if (typeof d.indice === 'number') S.indice = d.indice; S.canchaSel = d.canchas[0].id; normalizar(); ui.restaurar = false; });
   },
-  editar: function(b){ ui.editar = b.dataset.id; ui.borrador = copia(cancha(b.dataset.id)); ui.errores = []; pintar(); document.getElementById('vista').scrollTop = 0; },
-  'nueva-cancha': function(){ var p = [], hc = [], y = []; for (var i = 0; i < 18; i++){ p.push(4); hc.push(''); y.push(''); } ui.editar = 'nueva'; ui.borrador = { id:'c' + Date.now(), nombre:'', tee:'Blanco', slope:113, calificacion:70, par:p, hcp:hc, yardas:y }; ui.errores = []; pintar(); document.getElementById('vista').scrollTop = 0; },
+  editar: function(b){ ui.editar = b.dataset.id; ui.borrador = copia(cancha(b.dataset.id)); notasDe(ui.borrador); ui.errores = []; pintar(); document.getElementById('vista').scrollTop = 0; },
+  'nueva-cancha': function(){ var p = [], hc = [], y = [], nn = []; for (var i = 0; i < 18; i++){ p.push(4); hc.push(''); y.push(''); nn.push(''); } ui.editar = 'nueva'; ui.borrador = { id:'c' + Date.now(), nombre:'', tee:'Blanco', slope:113, calificacion:70, par:p, hcp:hc, yardas:y, notas:nn, enlaceHoyo:'' }; ui.errores = []; pintar(); document.getElementById('vista').scrollTop = 0; },
   'cancelar-edicion': function(){ ui.editar = null; pintar(); },
   'guardar-cancha': function(){
     leerBorrador(); ui.errores = validarCancha(ui.borrador); if (ui.errores.length) return pintar();
     var b = ui.borrador, esta = false; S.canchas = S.canchas.map(function(c){ if (c.id === b.id){ esta = true; return b; } return c; }); if (!esta) S.canchas.push(b);
     ui.editar = null; cambio(); avisar('Cancha guardada.');
   },
-  'restaurar-cancha': function(){ var id = ui.borrador.id; CANCHAS_AAG.forEach(function(c){ if (c.id === id) ui.borrador = copia(c); }); ui.errores = []; pintar(); avisar('Datos de la AAG repuestos. Toque Guardar cancha.'); },
+  'restaurar-cancha': function(){ var id = ui.borrador.id, mias = notasDe(ui.borrador); CANCHAS_AAG.forEach(function(c){ if (c.id === id){ ui.borrador = copia(c); ui.borrador.notas = mias; } }); ui.errores = []; pintar(); avisar('Datos de la AAG repuestos. Toque Guardar cancha.'); },
   'borrar-cancha': function(){ var id = ui.borrador.id; if (S.canchas.length < 2) return avisar('Tiene que quedar al menos una cancha.');
     preguntar('Borrar esta cancha', 'Se quita de la lista. Las rondas ya guardadas en ella no cambian.', 'Borrar', 'Cancelar', true, function(){ S.canchas = S.canchas.filter(function(c){ return c.id !== id; }); if (S.canchaSel === id) S.canchaSel = S.canchas[0].id; ui.editar = null; }); },
   'dlg-no': function(){ ui.dialogo = null; pintarCapa(); },
@@ -424,6 +479,7 @@ var ACC = {
 };
 document.addEventListener('click', function(e){ var b = e.target.closest('[data-acc]'); if (b && !b.disabled && ACC[b.dataset.acc]) ACC[b.dataset.acc](b); });
 document.addEventListener('input', function(e){
+  if (e.target.id === 'nota-hoyo'){ var c = S.ronda && canchaExacta(S.ronda.canchaId); if (c){ notasDe(c)[S.ronda.hoyo] = e.target.value.slice(0, 300); guardar(); } return; }
   if (e.target.id !== 'inp-indice') return;
   ui.indiceTexto = e.target.value; S.indice = leerIndice(e.target.value); guardar();
   var malo = S.indice != null && isNaN(S.indice);
@@ -435,7 +491,7 @@ document.addEventListener('change', function(e){
 });
 
 /* ---------- Arranque ---------- */
-function arrancar(d){ var previo = d && d.S ? aceptar(d.S) : null; S = previo || cargar(); if (S.indice != null && isNaN(S.indice)) S.indice = null; if (!S.canchas.length) S.canchas = copia(CANCHAS_AAG); pintar(); }
+function arrancar(d){ var previo = d && d.S ? aceptar(d.S) : null; S = previo || cargar(); if (S.indice != null && isNaN(S.indice)) S.indice = null; if (!S.canchas.length) S.canchas = copia(CANCHAS_AAG); normalizar(); pintar(); }
 var caliente = window.claude && window.claude.hot;
 if (caliente && caliente.snapshot) caliente.snapshot(function(){ return { S:S }; });
 if (caliente && caliente.ready) caliente.ready(arrancar); else arrancar(caliente && caliente.data);
