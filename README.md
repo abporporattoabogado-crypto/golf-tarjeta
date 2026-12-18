@@ -30,6 +30,12 @@ Consejos generales de golf ordenados por situación (antes de jugar, estrategia,
 - Stableford: 2 puntos por el par neto, uno más por cada golpe menos, nunca menos de cero.
 - Putts: se anotan aparte en cada hoyo y ya están incluidos en los golpes; no se suman. Con ellos se calculan el total, el promedio por hoyo, los hoyos con tres putts o más y los greens en regulación (llegar al green con dos golpes menos que el par, o menos).
 
+## Tees
+
+Cada cancha tiene un tee principal y puede tener otros (azul, negro, etc.). El par y el hándicap de cada hoyo son de la cancha y valen para todos los tees; cada tee tiene su slope, su calificación y sus yardas. Si la cancha tiene más de un tee, al empezar la ronda se elige el «Tee de salida» y la app calcula el hándicap de juego con los datos de ese tee. Los tees se agregan, corrigen o quitan en «Canchas».
+
+Tees cargados además del Blanco: La Cumbre, Azul (app Matriculados de la AAG, 18/12/2026).
+
 ## Modalidades
 
 Al empezar la ronda se elige la modalidad. En las tres se siguen contando los golpes, el neto, el Stableford y los putts.

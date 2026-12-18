@@ -85,4 +85,14 @@ ok('contra el par, juego 15, todo en par: 15 ganados y 3 empatados (+15)', cp2.g
 const gp = nul(); gp[0] = 'x'; gp[2] = 4; const cp3 = L.resumenContraPar({ hJuego: 15, par: c.par, hcp: c.hcp, golpes: gp });
 ok('contra el par: levantar pierde el hoyo; los hoyos sin jugar no cuentan', cp3.jugados === 2 && cp3.perdidos === 1 && cp3.ganados === 1 && cp3.dif === 0);
 ok('las modalidades no cambian golpes, neto ni Stableford', L.resumenRonda({ hJuego: 15, par: c.par, hcp: c.hcp, golpes: bog(), modalidad: 'match', rival: { hJuego: 18 }, rivalGolpes: bog() }).puntos === 33);
+/* Tees: La Cumbre trae el Azul además del Blanco (app Matriculados de la AAG, 18/12/2026). */
+const lc = L.CANCHAS_AAG.find(x => x.id === 'la-cumbre'), az = lc.otrosTees.find(o => o.tee === 'Azul');
+ok('La Cumbre Azul: ida 3147, vuelta 2860, total 6007 yardas', suma(az.yardas.slice(0, 9)) === 3147 && suma(az.yardas.slice(9)) === 2860 && suma(az.yardas) === 6007);
+ok('La Cumbre Azul: slope 114 y calificacion 68,3; ningun hoyo mas corto que desde el Blanco', az.slope === 114 && az.calificacion === 68.3 && az.yardas.every((y, i) => y >= lc.yardas[i]));
+ok('La Cumbre Azul, indice 20: handicap de cancha 18,48 y de juego 18', Math.abs(L.handicapCancha(20, az.slope, az.calificacion, suma(lc.par)) - 18.477) < 0.001 && L.handicapJuego(L.handicapCancha(20, az.slope, az.calificacion, suma(lc.par)), 100) === 18);
+ok('todas las canchas de la AAG siguen validas, con o sin otros tees', L.CANCHAS_AAG.every(x => L.validarCancha(x).length === 0));
+const conTees = t => L.validarCancha(Object.assign({}, lc, { otrosTees: t }));
+ok('otro tee sin nombre, repetido o igual al principal: error', conTees([{ tee: '', slope: 114, calificacion: 68.3, yardas: az.yardas }]).length === 1 && conTees([az, Object.assign({}, az, { tee: 'azul' })]).length === 1 && conTees([Object.assign({}, az, { tee: 'BLANCO' })]).length === 1);
+ok('otro tee con slope o calificacion fuera de rango, o sin las 18 yardas: error', conTees([Object.assign({}, az, { slope: 200 })]).length === 1 && conTees([Object.assign({}, az, { calificacion: 20 })]).length === 1 && conTees([Object.assign({}, az, { yardas: [1, 2] })]).length === 1);
+ok('cancha vieja sin lista de tees sigue siendo valida', L.validarCancha(Object.assign({}, lc, { otrosTees: undefined })).length === 0);
 console.log(fallas ? 'FALLAS: ' + fallas : 'TODO BIEN'); process.exit(fallas ? 1 : 0);
