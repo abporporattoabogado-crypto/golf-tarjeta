@@ -47,6 +47,12 @@ Tees cargados además del Blanco, tomados de la app Matriculados de la AAG el 18
 - Alta Gracia: Negro, Amarillo y Rojo Caballeros. Desde el Rojo Caballeros el hoyo 9 es par 4 y la cancha es par 71.
 - El Potrerillo de Larreta: Negro, Azul, Amarillo y Rojo Caballeros.
 
+## Info de la cancha
+
+Cada cancha tiene una ficha de texto libre para las reglas locales, las marcas de distancia, la posición de bandera y el contacto del club. Durante la ronda se abre con el botón «Info de la cancha» y se edita en «Canchas». Vienen cargadas las de Ascochinga y Valle del Golf, resumidas de las tarjetas impresas de cada club (10/01/2026 y 05/09/2026). Las reglas locales pueden cambiar: vale la tarjeta del día.
+
+El porcentaje del hándicap se elige al empezar la ronda: 100 %, 95 %, 85 %, 3/4 o 3/8.
+
 ## Modalidades
 
 Al empezar la ronda se elige la modalidad. En las tres se siguen contando los golpes, el neto, el Stableford y los putts.
