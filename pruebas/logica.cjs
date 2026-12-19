@@ -2,7 +2,7 @@
 const fs = require('fs'), path = require('path');
 const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
 const bloque = html.match(/\/\* <logica>[\s\S]*?\/\* <\/logica> \*\//);
-eval(bloque[0] + ';globalThis.L={redondear,handicapCancha,handicapJuego,golpesRecibidos,puntosStableford,resumenRonda,validarCancha,puttsValidos,greenEnRegulacion,golpesMatch,hoyoMatch,resumenMatch,textoMatch,resumenContraPar,CANCHAS_AAG};');
+eval(bloque[0] + ';globalThis.L={redondear,handicapCancha,handicapJuego,golpesRecibidos,puntosStableford,resumenRonda,validarCancha,puttsValidos,greenEnRegulacion,golpesMatch,hoyoMatch,resumenMatch,textoMatch,resumenContraPar,yardasEntre,CANCHAS_AAG};');
 const L = globalThis.L; let fallas = 0;
 const ok = (nombre, cond, extra) => { if (!cond) fallas++; console.log((cond ? 'OK    ' : 'FALLA ') + nombre + (extra ? ' -> ' + extra : '')); };
 const suma = a => a.reduce((x, y) => x + y, 0);
@@ -111,4 +111,10 @@ const ag = L.CANCHAS_AAG.find(x => x.id === 'alta-gracia'), agr = ag.otrosTees.f
 ok('Alta Gracia, Rojo Caballeros: par propio 71, con el hoyo 9 de par 4', suma(agr.par) === 71 && agr.par[8] === 4 && ag.par[8] === 5 && agr.par.filter((p, i) => p !== ag.par[i]).length === 1);
 ok('ningun otro tee cambia el par de su cancha', L.CANCHAS_AAG.every(x => (x.otrosTees || []).every(o => !o.par || (x.id === 'alta-gracia' && o.tee === 'Rojo Caballeros'))));
 ok('par propio de un tee mal cargado: error', conTees([Object.assign({}, az, { par: [4, 4] })]).length === 1 && conTees([Object.assign({}, az, { par: lc.par.map(() => 9) })]).length === 1 && conTees([Object.assign({}, az, { par: lc.par.slice() })]).length === 0);
+/* GPS: distancia entre dos puntos. Un milésimo de grado de latitud son 111,195 m, es decir 121,60 yardas. */
+const cerca = (a, b, t) => Math.abs(a - b) <= t;
+ok('distancia: un milesimo de grado de latitud son 121,60 yardas', cerca(L.yardasEntre([-30.975, -64.49], [-30.976, -64.49]), 121.60, 0.01));
+ok('distancia: un milesimo de grado de longitud a 30,975 grados sur son 104,26 yardas', cerca(L.yardasEntre([-30.975, -64.49], [-30.975, -64.491]), 104.26, 0.01));
+ok('distancia: mismo punto da cero y no depende del sentido', L.yardasEntre([-31.3, -64.3], [-31.3, -64.3]) === 0 && cerca(L.yardasEntre([-31.3, -64.3], [-31.302, -64.303]), L.yardasEntre([-31.302, -64.303], [-31.3, -64.3]), 1e-9));
+ok('distancia: 150 yardas hacia el sur', cerca(L.yardasEntre([-31.3, -64.3], [-31.3 - 150 / 121603.4, -64.3]), 150, 0.01));
 console.log(fallas ? 'FALLAS: ' + fallas : 'TODO BIEN'); process.exit(fallas ? 1 : 0);

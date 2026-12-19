@@ -150,6 +150,17 @@ a.btn.sua{color:var(--tinta2)}
 .estad{margin:0;font-size:14px;line-height:1.5;color:var(--tinta2)}
 .estad b{color:var(--tinta);font-weight:600}
 
+/* GPS */
+.gps{display:flex;flex-direction:column;gap:10px;background:var(--hundido);border-radius:14px;padding:12px}
+.gps-d{display:flex;align-items:baseline;gap:10px}
+.gps-d b{font:700 40px/1 var(--f-num);color:var(--verde)}
+.gps-d.debil b{color:var(--ambar)}
+.gps-d span{font-size:14px;line-height:1.3;color:var(--tinta2)}
+.gps .fila>*{flex:1 1 104px}
+.gps .campo select{background:var(--hoja)}
+.gps .btn.sua{background:var(--hoja)}
+.medidos{margin:0;padding-left:20px;display:flex;flex-direction:column;gap:6px}
+
 /* Tarjeta */
 .tabla-caja{overflow-x:auto;border:1px solid var(--linea);border-radius:16px;background:var(--hoja);box-shadow:var(--sombra)}
 table.tj{border-collapse:collapse;width:100%;font:500 16px/1 var(--f-num);font-variant-numeric:tabular-nums}
@@ -361,6 +372,13 @@ function resumenContraPar(r){
   return m;
 }
 
+/* Distancia en yardas entre dos puntos [latitud, longitud] en grados, por la fórmula del haversine. */
+function yardasEntre(a, b){
+  var k = Math.PI / 180, dLat = (b[0] - a[0]) * k, dLon = (b[1] - a[1]) * k;
+  var s = Math.pow(Math.sin(dLat / 2), 2) + Math.cos(a[0] * k) * Math.cos(b[0] * k) * Math.pow(Math.sin(dLon / 2), 2);
+  return 2 * 6371008.8 * Math.asin(Math.sqrt(s)) * 1.0936133;
+}
+
 /* Devuelve la lista de problemas de una cancha; vacía si está bien. */
 function validarCancha(c){
   var e = [], i;
@@ -453,7 +471,7 @@ var CLAVE = 'golf-tarjeta-v1';
 var S, ui = { detalle:null, editar:null, borrador:null, errores:[], dialogo:null, aviso:'', restaurar:false };
 function copia(o){ return JSON.parse(JSON.stringify(o)); }
 function yardasIniciales(){ return PALOS.map(function(n){ return { palo:n, aire:'', total:'' }; }); }
-function estadoInicial(){ return { v:1, indice:null, pct:100, canchaSel:CANCHAS_AAG[0].id, canchas:copia(CANCHAS_AAG), ronda:null, historial:[], vista:'ronda', modo:'hoyo', ayudaSec:'estrategia', tips:{}, yardas:yardasIniciales(), apuntes:'', modalidad:'medal', rival:{ nombre:'', tipo:'juego', valor:'' } }; }
+function estadoInicial(){ return { v:1, indice:null, pct:100, canchaSel:CANCHAS_AAG[0].id, canchas:copia(CANCHAS_AAG), ronda:null, historial:[], vista:'ronda', modo:'hoyo', ayudaSec:'estrategia', tips:{}, yardas:yardasIniciales(), apuntes:'', modalidad:'medal', rival:{ nombre:'', tipo:'juego', valor:'' }, gps:false, medidos:[] }; }
 function aceptar(d){ return d && d.v === 1 && Array.isArray(d.canchas) && Array.isArray(d.historial) ? Object.assign(estadoInicial(), d) : null; }
 function cargar(){ try { var t = localStorage.getItem(CLAVE); if (t){ var d = aceptar(JSON.parse(t)); if (d) return d; } } catch(e){} return estadoInicial(); }
 function guardar(){ try { localStorage.setItem(CLAVE, JSON.stringify(S)); } catch(e){} }
@@ -516,7 +534,10 @@ function normalizar(){
     var n = notasDe(c); for (var i = 0; i < 18; i++) n[i] = typeof n[i] === 'string' ? n[i].slice(0, 300) : '';
     if (c.enlaceHoyo === undefined) CANCHAS_AAG.forEach(function(d){ if (d.id === c.id && d.enlaceHoyo) c.enlaceHoyo = d.enlaceHoyo; });
   });
-  S.canchas.forEach(function(c){ c.info = typeof c.info === 'string' ? c.info.slice(0, 3000) : ''; });
+  S.canchas.forEach(function(c){ c.info = typeof c.info === 'string' ? c.info.slice(0, 3000) : ''; c.greens = greensValidos(c.greens); });
+  S.gps = S.gps === true;
+  S.medidos = (Array.isArray(S.medidos) ? S.medidos : []).filter(function(m){ return m && typeof m === 'object' && m.yd > 0 && m.yd < 500; }).slice(0, 300).map(function(m){ return { f:String(m.f || '').slice(0, 10), c:String(m.c || '').slice(0, 40), h:Number(m.h) || 0, palo:String(m.palo || '').slice(0, 24), yd:Math.round(m.yd) }; });
+  if (S.ronda && S.ronda.tiro && !(typeof S.ronda.tiro.lat === 'number' && typeof S.ronda.tiro.lon === 'number')) delete S.ronda.tiro;
   if (!(S.datos >= DATOS_V)){ var desde = typeof S.datos === 'number' ? S.datos : 0; sumarTeesAAG(desde);
     if (desde < 5) S.canchas.forEach(function(c){ if (!c.info && INFO_CANCHAS[c.id]) c.info = INFO_CANCHAS[c.id]; });
     if (desde < 5){ var lc = canchaExacta('la-cumbre'), nueva = null; CANCHAS_AAG.forEach(function(d){ if (d.id === 'la-cumbre') nueva = d.hcp; });
@@ -768,7 +789,7 @@ function htmlHoyo(r, t){
   if (bot) extra += '<div class="fila">' + bot + '</div>';
   return '<nav class="tira" aria-label="Hoyos">' + tira + '</nav>' +
     '<section class="panel"><div class="hoyo-cab"><div class="hoyo-num num"><small>Hoyo</small>' + x.n + '</div>' +
-    '<dl class="hoyo-dat"><dt>Par</dt><dd>' + x.par + '</dd><dt>Hcp</dt><dd>' + x.hcp + '</dd><dt>Yardas</dt><dd>' + r.yardas[i] + '</dd><dt>' + (md === 'match' ? 'Rec. neto' : 'Recibe') + '</dt><dd>' + x.recibe + '</dd></dl></div>' + extra +
+    '<dl class="hoyo-dat"><dt>Par</dt><dd>' + x.par + '</dd><dt>Hcp</dt><dd>' + x.hcp + '</dd><dt>Yardas</dt><dd>' + r.yardas[i] + '</dd><dt>' + (md === 'match' ? 'Rec. neto' : 'Recibe') + '</dt><dd>' + x.recibe + '</dd></dl></div>' + htmlGpsCaja() + extra +
     rot + '<div class="chips">' + chips + '</div>' + fp + riv + '<div class="res-hoyo">' + res + '</div>' + mres +
     '<div class="fila"><button type="button" class="btn sua" data-acc="ant"' + (i === 0 ? ' disabled' : '') + '>◀ Anterior</button>' +
     (g != null || hayRival ? '<button type="button" class="btn sua" data-acc="golpes" data-g="">Borrar</button>' : '') +
@@ -779,6 +800,68 @@ function vistaRonda(){
   return (r.editando ? htmlEdicion(r) : '') + '<div class="seg" role="group" aria-label="Modo"><button type="button" data-acc="modo" data-m="hoyo" aria-pressed="' + (S.modo === 'hoyo') + '">Hoyo por hoyo</button><button type="button" data-acc="modo" data-m="tarjeta" aria-pressed="' + (S.modo === 'tarjeta') + '">Tarjeta</button></div>' +
     htmlMarcador(r) + (S.modo === 'hoyo' ? htmlHoyo(r, t) : htmlTarjeta(r, t)) + htmlTotales(t) +
     '<div class="fila"><button type="button" class="btn pel" data-acc="descartar">' + (r.editando ? 'Cancelar edición' : 'Descartar') + '</button><button type="button" class="btn' + (r.editando ? ' pri' : '') + '" data-acc="terminar">' + (r.editando ? 'Guardar cambios' : 'Terminar ronda') + '</button></div>';
+}
+
+/* ---------- GPS ----------
+   Distancia al centro del green (el jugador marca cada green una vez, parado en él) y yardas de un golpe
+   (marca donde pega y donde quedó la pelota). Las posiciones no salen del teléfono. */
+var GPS = { id:null, pos:null, err:'' };
+function greensValidos(g){ var o = []; for (var i = 0; i < 18; i++){ var x = Array.isArray(g) ? g[i] : null; o.push(Array.isArray(x) && x.length === 2 && isFinite(x[0]) && isFinite(x[1]) && Math.abs(x[0]) <= 90 && Math.abs(x[1]) <= 180 ? [Number(x[0]), Number(x[1])] : null); } return o; }
+function gpsOn(){
+  if (GPS.id != null) return;
+  if (!navigator.geolocation){ GPS.err = 'Este teléfono o este navegador no ofrece la ubicación.'; return; }
+  GPS.err = ''; GPS.pos = null;
+  GPS.id = navigator.geolocation.watchPosition(
+    function(p){ GPS.pos = { lat:p.coords.latitude, lon:p.coords.longitude, acc:p.coords.accuracy }; GPS.err = ''; refrescarGps(); },
+    function(e){ GPS.err = e.code === 1 ? 'La app no tiene permiso para usar la ubicación. Permítalo para este sitio en los ajustes del navegador y toque Reintentar.' : e.code === 3 ? 'El GPS tarda en responder. Espere unos segundos a cielo abierto.' : 'No se pudo obtener la ubicación.';
+      if (e.code === 1) gpsOff(true); refrescarGps(); },
+    { enableHighAccuracy:true, maximumAge:2000, timeout:20000 });
+}
+function gpsOff(conError){ if (GPS.id != null && navigator.geolocation) navigator.geolocation.clearWatch(GPS.id); GPS.id = null; GPS.pos = null; if (!conError) GPS.err = ''; }
+/* El GPS queda encendido solo mientras se ve una ronda en curso con la app a la vista: así no gasta batería de más. */
+function sincronizarGps(){
+  var quiere = S.gps && S.vista === 'ronda' && S.ronda && !S.ronda.editando && !document.hidden;
+  if (quiere && GPS.id == null && !GPS.err) gpsOn(); else if (!quiere && GPS.id != null) gpsOff();
+}
+function gpsDatos(){
+  var r = S.ronda; if (!r || r.editando) return null;
+  var i = r.hoyo, c = canchaExacta(r.canchaId), g = c && c.greens ? c.greens[i] : null, p = GPS.pos;
+  return { r:r, i:i, c:c, g:g, p:p, debil:!!p && p.acc > 20, acc:p ? Math.round(p.acc * 1.0936133) : null,
+    alGreen:p && g ? Math.round(yardasEntre([p.lat, p.lon], g)) : null, tiro:p && r.tiro ? Math.round(yardasEntre([r.tiro.lat, r.tiro.lon], [p.lat, p.lon])) : null };
+}
+function firmaGps(d){ return [S.gps, GPS.err, !!d.p, !!d.g, !!d.r.tiro, d.i, d.debil].join('|'); }
+function textoPrecision(d){ return 'Precisión del GPS: ± ' + cuantos(d.acc, 'yarda', 'yardas') + (d.debil ? '. Señal débil: espere unos segundos a cielo abierto.' : '.'); }
+function htmlGps(d){
+  var r = d.r, apagar = '<button type="button" class="btn ch sua" data-acc="gps-off">Apagar GPS</button>';
+  if (!S.gps) return '<div class="fila"><button type="button" class="btn ch" data-acc="gps-on">Activar GPS</button></div><p class="nota">Mide la distancia al green y las yardas de cada golpe. Usa la ubicación del teléfono y gasta batería.</p>';
+  if (GPS.err) return '<p class="error">' + h(GPS.err) + '</p><div class="fila"><button type="button" class="btn ch" data-acc="gps-on">Reintentar</button>' + apagar + '</div>';
+  if (!d.p) return '<p class="nota" role="status">Buscando la señal del GPS…</p><div class="fila">' + apagar + '</div>';
+  var palos = '<option value="">Sin palo</option>' + S.yardas.filter(function(y){ return y.palo; }).map(function(y){ return '<option' + (ui.tiroPalo === y.palo ? ' selected' : '') + '>' + h(y.palo) + '</option>'; }).join('');
+  return (d.g ? '<div class="gps-d' + (d.debil ? ' debil' : '') + '"><b class="num" id="gps-green">' + d.alGreen + '</b><span>yardas al centro del green</span></div>'
+      : '<p class="nota">El green del hoyo ' + (d.i + 1) + ' no está marcado. Cuando esté parado en el centro del green, toque «Marcar green». Se hace una sola vez.</p>') +
+    (r.tiro ? '<div class="gps-d' + (d.debil ? ' debil' : '') + '"><b class="num" id="gps-tiro">' + d.tiro + '</b><span>yardas desde donde pegó' + (r.tiro.h !== d.i ? ', en el hoyo ' + (r.tiro.h + 1) : '') + '</span></div>' +
+      '<div class="campo"><label for="gps-palo">Palo</label><select id="gps-palo">' + palos + '</select></div>' +
+      '<div class="fila"><button type="button" class="btn ch pri" data-acc="tiro-guardar">Guardar golpe</button><button type="button" class="btn ch sua" data-acc="tiro-cancelar">Cancelar</button></div>' : '') +
+    '<p class="nota" id="gps-acc">' + textoPrecision(d) + '</p>' +
+    '<div class="fila">' + (r.tiro ? '' : '<button type="button" class="btn ch" data-acc="tiro-inicio">Medir un golpe</button>') +
+      (d.c ? '<button type="button" class="btn ch' + (d.g ? ' sua' : '') + '" data-acc="green-marcar">' + (d.g ? 'Volver a marcar green' : 'Marcar green') + '</button>' : '') + apagar + '</div>';
+}
+function htmlGpsCaja(){ var d = gpsDatos(); if (!d) return ''; ui.gpsFirma = firmaGps(d); return '<div class="gps" id="gps">' + htmlGps(d) + '</div>'; }
+/* Al llegar una posición nueva solo cambian los números; la caja se rehace si cambió lo que hay que mostrar. */
+function refrescarGps(){
+  var caja = document.getElementById('gps'), d = gpsDatos(); if (!caja || !d) return;
+  var f = firmaGps(d); if (f !== ui.gpsFirma){ ui.gpsFirma = f; caja.innerHTML = htmlGps(d); return; }
+  var a = document.getElementById('gps-green'), b = document.getElementById('gps-tiro'), e = document.getElementById('gps-acc');
+  if (a && d.alGreen != null) a.textContent = d.alGreen; if (b && d.tiro != null) b.textContent = d.tiro; if (e && d.p) e.textContent = textoPrecision(d);
+}
+function htmlMedidos(){
+  if (!S.medidos.length) return '<section class="panel"><h2>Golpes medidos con GPS</h2><p class="nota">Todavía no midió ningún golpe. Durante una ronda, active el GPS y toque «Medir un golpe».</p></section>';
+  var por = {}, orden = []; S.medidos.forEach(function(m){ var k = m.palo || 'Sin palo'; if (!por[k]){ por[k] = []; orden.push(k); } por[k].push(m.yd); });
+  return '<section class="panel"><h2>Golpes medidos con GPS</h2><ul class="medidos">' + orden.map(function(k){ var v = por[k], s = 0; v.forEach(function(x){ s += x; });
+      return '<li><b>' + h(k) + ':</b> ' + (v.length === 1 ? v[0] + ' yardas en 1 golpe' : 'promedio ' + Math.round(s / v.length) + ' yardas en ' + v.length + ' golpes, entre ' + Math.min.apply(null, v) + ' y ' + Math.max.apply(null, v)) + '</li>'; }).join('') + '</ul>' +
+    '<div class="tabla-caja"><table class="tj"><thead><tr><th>Fecha</th><th>Hoyo</th><th>Palo</th><th>Yardas</th><th></th></tr></thead><tbody>' +
+    S.medidos.slice(0, 20).map(function(m, i){ return '<tr><td>' + fecha(m.f).slice(0, 5) + '</td><td>' + (m.h || '') + '</td><td>' + h(m.palo || '—') + '</td><td class="h">' + m.yd + '</td><td><button type="button" class="x" data-acc="medido-quitar" data-i="' + i + '" aria-label="Quitar el golpe de ' + m.yd + ' yardas">✕</button></td></tr>'; }).join('') +
+    '</tbody></table></div><p class="leyenda">Se muestran los últimos 20. La distancia es en línea recta entre donde pegó y donde quedó la pelota, con el error propio del GPS.</p></section>';
 }
 
 /* ---------- Edición de una ronda guardada ----------
@@ -826,7 +909,7 @@ function vistaHistorial(){
 
 /* ---------- Vista: más ----------
    Manual de uso, copia de seguridad y versión. El manual nombra los botones tal como se ven en la app. */
-var APP_V = '14 · 19/12/2026';
+var APP_V = '15 · 19/12/2026';
 var MANUAL = [
   { t:'Empezar una ronda', pasos:['Toque «Ronda».', 'Elija la cancha. Si tiene varios tees, elija el «Tee de salida».', 'Escriba su índice (HI). La app lo recuerda para la próxima vez.', 'Elija el porcentaje del hándicap. Si no sabe cuál va, deje 100 %.', 'Elija la modalidad y toque «Empezar ronda».'],
     nota:'El número grande es su hándicap de juego para esa cancha y ese tee.' },
@@ -842,6 +925,8 @@ var MANUAL = [
     nota:'Los datos vienen de la app Matriculados de la AAG. Si el club cambia la tarjeta, corríjala acá. Las rondas ya guardadas no cambian.' },
   { t:'Notas e imágenes de cada hoyo', puntos:['Notas: en «Canchas», dentro de la cancha, escriba una nota para cada hoyo. También puede hacerlo durante la ronda con «Agregar notas».', 'Imágenes: en «Canchas», dentro de la cancha, toque un casillero para cargar la imagen de ese hoyo desde la galería. Con «Cargar los 18 hoyos juntos» las elige todas de una vez.', 'Durante la ronda, toque «Imagen del hoyo» o «Trazado» para verlas.'],
     nota:'Las imágenes quedan solo en este teléfono y no entran en la copia de seguridad.' },
+  { t:'GPS: distancia al green y yardas de un golpe', pasos:['Durante una ronda, toque «Activar GPS» y permita la ubicación cuando el teléfono lo pregunte.', 'La primera vez en cada hoyo, párese en el centro del green y toque «Marcar green». Queda guardado para siempre en esa cancha.', 'Desde entonces, en ese hoyo la app le muestra las yardas al centro del green.', 'Para medir un golpe, toque «Medir un golpe» donde pega. Camine hasta la pelota, elija el palo y toque «Guardar golpe».', 'Los golpes medidos y su promedio por palo están en «Caddie», en «Mis yardas».'],
+    nota:'El GPS de un teléfono suele errar unas pocas yardas, y más bajo los árboles. Gasta batería: se apaga solo al salir de la ronda o al bloquear el teléfono, y puede apagarlo con «Apagar GPS». Las posiciones no salen del teléfono. Mire las reglas locales de cada cancha sobre medidores de distancia.' },
   { t:'Caddie', puntos:['Son consejos cortos por tema, para refrescar la memoria en la cancha.', '«Editar» le deja cambiar un consejo por lo que le enseñó su profesor. «Texto original» lo repone.', 'En «Mis yardas» anote cuánto pega con cada palo.', 'En «Mis apuntes» escriba lo que quiera tener a mano.'] },
   { t:'Copia de seguridad', pasos:['En esta pantalla, toque «Copiar respaldo».', 'Pegue ese texto en un lugar seguro: una nota o un correo a usted mismo.', 'Para recuperarlo, toque «Restaurar», pegue el texto y toque «Restaurar este respaldo».'],
     nota:'Guarda rondas, canchas, tees, notas, consejos editados, yardas y apuntes. No guarda las imágenes. Hágala cada tanto: si se borra la app o cambia de teléfono, es la única forma de recuperar sus rondas.' },
@@ -885,6 +970,7 @@ function vistaCanchas(){
       '<h2>Notas por hoyo</h2><p class="nota">Son suyas y quedan solo en este teléfono. Durante la ronda aparecen en cada hoyo.</p>' + notasEd +
       '<div class="campo"><label for="ed-enlace">Página de cada hoyo en el sitio del club (opcional)</label><input id="ed-enlace" inputmode="url" autocapitalize="off" placeholder="https://…/hoyo-{n}/" value="' + h(b.enlaceHoyo || '') + '"></div><p class="nota">Escriba {n} donde va el número del hoyo.</p>' +
       '<div class="campo"><label for="ed-info">Info de la cancha: reglas locales, marcas de distancia, contacto</label><textarea id="ed-info" rows="8" maxlength="3000" placeholder="Reglas locales:&#10;- Fuera de límites: estacas blancas">' + h(b.info || '') + '</textarea></div><p class="nota">Se ve durante la ronda con el botón «Info de la cancha». Una línea que termina en dos puntos queda como título; una que empieza con guion, como ítem.</p>' +
+      '<p class="nota">Greens marcados con GPS: ' + greensValidos(b.greens).filter(function(g){ return g; }).length + ' de 18. Se marcan durante la ronda, parado en cada green.</p>' + (greensValidos(b.greens).some(function(g){ return g; }) ? '<button type="button" class="lnk" data-acc="greens-borrar">Borrar las marcas de los greens</button>' : '') +
       ui.errores.map(function(e){ return '<p class="error">' + h(e) + '</p>'; }).join('') +
       '<div class="fila"><button type="button" class="btn sua" data-acc="cancelar-edicion">Cancelar</button><button type="button" class="btn pri" data-acc="guardar-cancha">Guardar cancha</button></div>' +
       (ui.editar !== 'nueva' ? '<div class="fila">' + (original ? '<button type="button" class="btn sua" data-acc="restaurar-cancha">Volver a los datos de la AAG</button>' : '<button type="button" class="btn pel" data-acc="borrar-cancha">Borrar esta cancha</button>') + '</div>' : '') + '</section>';
@@ -960,7 +1046,7 @@ function vistaAyuda(){
     cuerpo = '<section class="panel"><h2>Mis yardas</h2><p class="nota">Anote cuánto pega con cada palo: de aire, hasta donde pica, y total, con lo que rueda. Se guarda solo en este teléfono, mientras escribe.</p>' +
       '<div class="tabla-caja"><table class="tj"><thead><tr><th>Palo</th><th>Aire</th><th>Total</th><th></th></tr></thead><tbody>' +
       S.yardas.map(function(y, i){ return '<tr><td><input class="ancho" id="yd-palo-' + i + '" maxlength="24" value="' + h(y.palo) + '" aria-label="Palo ' + (i + 1) + '"></td><td><input id="yd-aire-' + i + '" inputmode="numeric" maxlength="4" value="' + h(y.aire) + '" aria-label="Yardas de aire con ' + h(y.palo) + '"></td><td><input id="yd-total-' + i + '" inputmode="numeric" maxlength="4" value="' + h(y.total) + '" aria-label="Yardas totales con ' + h(y.palo) + '"></td><td><button type="button" class="x" data-acc="yd-quitar" data-i="' + i + '" aria-label="Quitar ' + h(y.palo) + '">✕</button></td></tr>'; }).join('') +
-      '</tbody></table></div><button type="button" class="btn" data-acc="yd-agregar"' + (S.yardas.length >= 30 ? ' disabled' : '') + '>Agregar palo</button></section>';
+      '</tbody></table></div><button type="button" class="btn" data-acc="yd-agregar"' + (S.yardas.length >= 30 ? ' disabled' : '') + '>Agregar palo</button></section>' + htmlMedidos();
   } else if (sec === 'apuntes'){
     cuerpo = '<section class="panel"><h2>Mis apuntes</h2><div class="campo"><label for="txt-apuntes">Lo que quiera tener a mano en la cancha. Se guarda solo en este teléfono, mientras escribe.</label><textarea id="txt-apuntes" rows="12" maxlength="4000">' + h(S.apuntes) + '</textarea></div></section>';
   } else {
@@ -981,7 +1067,7 @@ function pintar(){
   document.querySelectorAll('.pie button').forEach(function(b){ if (b.dataset.v === v) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); });
   var r = S.ronda;
   document.getElementById('cab-sub').textContent = v === 'ronda' && r ? (r.editando ? 'Editando · ' : '') + r.nombre + ' · ' + fecha(r.fecha) + ' · Juego ' + textoJuego(r.hJuego) + (modalidadDe(r) === 'match' ? ' · Match' : modalidadDe(r) === 'par' ? ' · Contra el par' : '') : v === 'historial' ? 'Rondas guardadas en este teléfono' : v === 'canchas' ? 'Datos de las tarjetas' : v === 'ayuda' ? 'Consejos, sus yardas y sus apuntes' : v === 'mas' ? 'Manual de uso, respaldo y versión' : 'Golpes, neto y Stableford';
-  pintarCapa();
+  pintarCapa(); sincronizarGps();
 }
 function pintarCapa(){
   var d = ui.dialogo, s = '';
@@ -1077,16 +1163,16 @@ var ACC = {
       function(){ var te = teeDeRonda(r, c); r.hcp = c.hcp.slice(); if (te){ r.par = te.par.slice(); r.slope = te.slope; r.calificacion = te.calificacion; r.yardas = te.yardas.slice(); } recalcularRonda(r); });
   },
   'borrar-ronda': function(){ preguntar('Borrar esta ronda', 'Se elimina del historial de este teléfono. No se puede deshacer.', 'Borrar', 'Cancelar', true, function(){ S.historial = S.historial.filter(function(r){ return r.id !== ui.detalle; }); ui.detalle = null; }); },
-  'copiar-respaldo': function(){ copiar(JSON.stringify({ app:'golf-tarjeta', v:1, indice:S.indice, pct:S.pct, canchas:S.canchas, historial:S.historial, tips:S.tips, yardas:S.yardas, apuntes:S.apuntes, datos:S.datos }), 'Respaldo copiado. Péguelo en un lugar seguro.'); },
+  'copiar-respaldo': function(){ copiar(JSON.stringify({ app:'golf-tarjeta', v:1, indice:S.indice, pct:S.pct, canchas:S.canchas, historial:S.historial, tips:S.tips, yardas:S.yardas, apuntes:S.apuntes, datos:S.datos, medidos:S.medidos }), 'Respaldo copiado. Péguelo en un lugar seguro.'); },
   'abrir-restaurar': function(){ ui.restaurar = !ui.restaurar; pintar(); },
   restaurar: function(){
     var d = null; try { d = JSON.parse(document.getElementById('txt-respaldo').value); } catch(e){}
     if (!d || d.app !== 'golf-tarjeta' || !Array.isArray(d.canchas) || !Array.isArray(d.historial) || d.canchas.some(function(c){ return validarCancha(c).length; })) { document.getElementById('err-respaldo').hidden = false; return; }
     preguntar('Restaurar el respaldo', 'Reemplaza las ' + S.historial.length + ' rondas y las canchas de este teléfono por las ' + d.historial.length + ' rondas del respaldo.', 'Restaurar', 'Cancelar', true,
-      function(){ S.historial = d.historial; S.canchas = d.canchas; if (typeof d.indice === 'number') S.indice = d.indice; if (d.tips) S.tips = d.tips; if (Array.isArray(d.yardas)) S.yardas = d.yardas; if (typeof d.apuntes === 'string') S.apuntes = d.apuntes; S.canchaSel = d.canchas[0].id; S.datos = typeof d.datos === 'number' ? d.datos : 0; normalizar(); ui.restaurar = false; });
+      function(){ S.historial = d.historial; S.canchas = d.canchas; if (typeof d.indice === 'number') S.indice = d.indice; if (d.tips) S.tips = d.tips; if (Array.isArray(d.yardas)) S.yardas = d.yardas; if (Array.isArray(d.medidos)) S.medidos = d.medidos; if (typeof d.apuntes === 'string') S.apuntes = d.apuntes; S.canchaSel = d.canchas[0].id; S.datos = typeof d.datos === 'number' ? d.datos : 0; normalizar(); ui.restaurar = false; });
   },
   editar: function(b){ ui.editar = b.dataset.id; ui.borrador = copia(cancha(b.dataset.id)); notasDe(ui.borrador); ui.errores = []; pintar(); document.getElementById('vista').scrollTop = 0; },
-  'nueva-cancha': function(){ var p = [], hc = [], y = [], nn = []; for (var i = 0; i < 18; i++){ p.push(4); hc.push(''); y.push(''); nn.push(''); } ui.editar = 'nueva'; ui.borrador = { id:'c' + Date.now(), nombre:'', tee:'Blanco', slope:113, calificacion:70, par:p, hcp:hc, yardas:y, notas:nn, enlaceHoyo:'', otrosTees:[], info:'' }; ui.errores = []; pintar(); document.getElementById('vista').scrollTop = 0; },
+  'nueva-cancha': function(){ var p = [], hc = [], y = [], nn = []; for (var i = 0; i < 18; i++){ p.push(4); hc.push(''); y.push(''); nn.push(''); } ui.editar = 'nueva'; ui.borrador = { id:'c' + Date.now(), nombre:'', tee:'Blanco', slope:113, calificacion:70, par:p, hcp:hc, yardas:y, notas:nn, enlaceHoyo:'', otrosTees:[], info:'', greens:greensValidos(null) }; ui.errores = []; pintar(); document.getElementById('vista').scrollTop = 0; },
   'cancelar-edicion': function(){ ui.editar = null; pintar(); },
   'agregar-tee': function(){ leerBorrador(); var b = ui.borrador, y = []; for (var i = 0; i < 18; i++) y.push(''); if (b.otrosTees.length >= 6) return; b.otrosTees.push({ tee:'', slope:b.slope, calificacion:b.calificacion, yardas:y }); ui.errores = []; pintar(); var e = document.getElementById('ed-ot-tee-' + (b.otrosTees.length - 1)); if (e) e.focus(); },
   'par-tee': function(b){ leerBorrador(); var o = ui.borrador.otrosTees[Number(b.dataset.j)]; if (!o) return; if (o.par) delete o.par; else o.par = ui.borrador.par.slice(); ui.errores = []; pintar(); },
@@ -1096,7 +1182,7 @@ var ACC = {
     var b = ui.borrador, esta = false; S.canchas = S.canchas.map(function(c){ if (c.id === b.id){ esta = true; return b; } return c; }); if (!esta) S.canchas.push(b);
     ui.editar = null; cambio(); avisar('Cancha guardada.');
   },
-  'restaurar-cancha': function(){ leerBorrador(); var id = ui.borrador.id, mias = notasDe(ui.borrador), miInfo = ui.borrador.info; CANCHAS_AAG.forEach(function(c){ if (c.id === id){ ui.borrador = copia(c); ui.borrador.notas = mias; ui.borrador.info = miInfo || INFO_CANCHAS[id] || ''; } }); ui.errores = []; pintar(); avisar('Datos de la AAG repuestos. Toque Guardar cancha.'); },
+  'restaurar-cancha': function(){ leerBorrador(); var id = ui.borrador.id, mias = notasDe(ui.borrador), miInfo = ui.borrador.info, misGreens = greensValidos(ui.borrador.greens); CANCHAS_AAG.forEach(function(c){ if (c.id === id){ ui.borrador = copia(c); ui.borrador.notas = mias; ui.borrador.info = miInfo || INFO_CANCHAS[id] || ''; ui.borrador.greens = misGreens; } }); ui.errores = []; pintar(); avisar('Datos de la AAG repuestos. Toque Guardar cancha.'); },
   'borrar-cancha': function(){ var id = ui.borrador.id; if (S.canchas.length < 2) return avisar('Tiene que quedar al menos una cancha.');
     preguntar('Borrar esta cancha', 'Se quita de la lista. Las rondas ya guardadas en ella no cambian.', 'Borrar', 'Cancelar', true, function(){ imgQuitarCancha(id); S.canchas = S.canchas.filter(function(c){ return c.id !== id; }); if (S.canchaSel === id) S.canchaSel = S.canchas[0].id; ui.editar = null; }); },
   'img-ver': function(b){ ui.visor = { c:b.dataset.c, k:b.dataset.k, ed:b.dataset.ed === '1', zoom:false }; pintarCapa(); var e = document.getElementById('visor-cerrar'); if (e) e.focus(); },
@@ -1118,6 +1204,25 @@ var ACC = {
   'dlg-no': function(){ ui.dialogo = null; pintarCapa(); },
   'dlg-si': function(){ var f = ui.dialogo.hacer; ui.dialogo = null; f(); cambio(); document.getElementById('vista').scrollTop = 0; },
   'cerrar-copia': function(){ pintarCapa(); },
+  'gps-on': function(){ S.gps = true; GPS.err = ''; guardar(); sincronizarGps(); refrescarGps(); },
+  'gps-off': function(){ S.gps = false; guardar(); gpsOff(); refrescarGps(); },
+  'green-marcar': function(){
+    var d = gpsDatos(); if (!d || !d.p) return avisar('Todavía no hay señal de GPS.'); if (!d.c) return avisar('Esta cancha ya no está en la lista.');
+    var p = d.p, i = d.i, c = d.c, marcar = function(){ c.greens = greensValidos(c.greens); c.greens[i] = [Math.round(p.lat * 1e6) / 1e6, Math.round(p.lon * 1e6) / 1e6]; guardar(); avisar('Green del hoyo ' + (i + 1) + ' marcado.'); };
+    if (d.debil) return preguntar('Señal débil', 'La precisión actual es de ± ' + d.acc + ' yardas. Conviene esperar unos segundos a cielo abierto.', 'Marcar igual', 'Esperar', false, marcar);
+    if (d.g) return preguntar('Volver a marcar el green', 'Reemplaza la marca anterior del green del hoyo ' + (i + 1) + ' por el lugar donde está parado ahora.', 'Marcar aquí', 'Cancelar', false, marcar);
+    marcar(); refrescarGps();
+  },
+  'tiro-inicio': function(){ var d = gpsDatos(); if (!d || !d.p) return avisar('Todavía no hay señal de GPS.'); d.r.tiro = { lat:d.p.lat, lon:d.p.lon, h:d.i }; guardar(); refrescarGps(); avisar('Salida marcada. Camine hasta la pelota y toque «Guardar golpe».'); },
+  'tiro-cancelar': function(){ if (S.ronda) delete S.ronda.tiro; guardar(); refrescarGps(); },
+  'tiro-guardar': function(){
+    var d = gpsDatos(); if (!d || !d.r.tiro) return; if (!d.p) return avisar('Todavía no hay señal de GPS.');
+    if (d.tiro < 3) return avisar('Todavía está en el lugar donde pegó.'); if (d.tiro > 450) return avisar('Son ' + d.tiro + ' yardas: no parece un golpe. Cancele y vuelva a medir.');
+    var e = document.getElementById('gps-palo'), palo = e ? e.value : ''; ui.tiroPalo = palo;
+    S.medidos.unshift({ f:hoy(), c:d.r.canchaId, h:d.r.tiro.h + 1, palo:palo, yd:d.tiro }); S.medidos = S.medidos.slice(0, 300); delete d.r.tiro; guardar(); refrescarGps(); avisar('Golpe de ' + d.tiro + ' yardas guardado' + (palo ? ' con ' + palo : '') + '.');
+  },
+  'medido-quitar': function(b){ S.medidos.splice(Number(b.dataset.i), 1); cambio(); },
+  'greens-borrar': function(){ preguntar('Borrar las marcas de los greens', 'Se borran las posiciones de los greens de esta cancha. Hay que volver a marcarlos en la cancha. Se aplica al tocar Guardar cancha.', 'Borrar marcas', 'Cancelar', true, function(){ if (ui.borrador) ui.borrador.greens = greensValidos(null); }); },
   'info-ver': function(b){ ui.info = b.dataset.c; pintarCapa(); },
   'info-cerrar': function(){ ui.info = null; pintarCapa(); }
 };
@@ -1152,11 +1257,13 @@ document.getElementById('arch-img').addEventListener('change', function(e){
     reducir(fs[i]).then(function(b){ return imgPoner(claveImg(d.c, d.k === 'hoyos' ? i + 1 : d.k), b); }).then(function(){ hechas++; }, function(){ fallas++; }).then(function(){ paso(i + 1); });
   })(0);
 });
+document.addEventListener('visibilitychange', function(){ sincronizarGps(); refrescarGps(); });
 document.addEventListener('change', function(e){
   if (e.target.id === 'sel-cancha'){ S.canchaSel = e.target.value; cambio(); }
   if (e.target.id === 'sel-tee'){ S.teeSel[S.canchaSel] = e.target.value; cambio(); }
   if (e.target.id === 'sel-pct'){ S.pct = Number(e.target.value); guardar(); document.getElementById('previa').innerHTML = htmlPrevia(); }
   if (e.target.id === 'sel-modalidad'){ S.modalidad = e.target.value; cambio(); }
+  if (e.target.id === 'gps-palo') ui.tiroPalo = e.target.value;
   if (S.ronda && S.ronda.editando && /^ed-r-/.test(e.target.id)){ var re = S.ronda, val = e.target.value;
     if (e.target.id === 'ed-r-fecha'){ if (/^\d{4}-\d{2}-\d{2}$/.test(val) && val <= hoy()) re.fecha = val; }
     if (e.target.id === 'ed-r-pct'){ var pp = Number(val); if (pp > 0 && pp <= 100){ re.pct = pp; recalcularRonda(re); } }

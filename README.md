@@ -61,6 +61,15 @@ El porcentaje del hándicap se elige al empezar la ronda: 100 %, 95 %, 85 %, 3/4
 
 En «Historial», dentro de una ronda, «Editar» la reabre en la pantalla de ronda. Se pueden corregir los golpes, los putts, los golpes del rival, la fecha, el índice y el porcentaje; la app recalcula el hándicap de juego, el neto, el Stableford y el match. Si la cancha tiene hoy otros datos que los que guardó la ronda (hándicap de los hoyos, par, slope, calificación o yardas), se ofrece «Usar los datos actuales de la cancha». «Guardar cambios» reemplaza la ronda guardada; «Cancelar edición» la deja como estaba.
 
+## GPS: distancia al green y yardas de un golpe
+
+Durante una ronda, «Activar GPS» usa la ubicación del teléfono. No necesita señal de datos ni servicios externos.
+
+- **Distancia al green:** el jugador marca cada green una sola vez, parado en su centro («Marcar green»). Desde entonces la app muestra las yardas al centro del green de ese hoyo. Las marcas se guardan con la cancha, solo en el teléfono, y entran en la copia de seguridad.
+- **Yardas de un golpe:** «Medir un golpe» donde se pega y «Guardar golpe» donde quedó la pelota, eligiendo el palo. Los golpes medidos y el promedio por palo se ven en «Caddie», «Mis yardas».
+- La distancia es en línea recta (fórmula del haversine) y tiene el error propio del GPS del teléfono. Con precisión peor que 20 metros la app avisa que la señal es débil.
+- El GPS se apaga solo al salir de la ronda o al ocultar la app. Las posiciones no salen del teléfono.
+
 ## Modalidades
 
 Al empezar la ronda se elige la modalidad. En las tres se siguen contando los golpes, el neto, el Stableford y los putts.
