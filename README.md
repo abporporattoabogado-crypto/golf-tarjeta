@@ -57,6 +57,10 @@ Cada cancha tiene una ficha de texto libre para las reglas locales, las marcas d
 
 El porcentaje del hándicap se elige al empezar la ronda: 100 %, 95 %, 85 %, 3/4 o 3/8.
 
+## Editar una ronda guardada
+
+En «Historial», dentro de una ronda, «Editar» la reabre en la pantalla de ronda. Se pueden corregir los golpes, los putts, los golpes del rival, la fecha, el índice y el porcentaje; la app recalcula el hándicap de juego, el neto, el Stableford y el match. Si la cancha tiene hoy otros datos que los que guardó la ronda (hándicap de los hoyos, par, slope, calificación o yardas), se ofrece «Usar los datos actuales de la cancha». «Guardar cambios» reemplaza la ronda guardada; «Cancelar edición» la deja como estaba.
+
 ## Modalidades
 
 Al empezar la ronda se elige la modalidad. En las tres se siguen contando los golpes, el neto, el Stableford y los putts.

@@ -665,7 +665,7 @@ function htmlPrevia(){
 }
 function vistaNueva(){
   var ops = S.canchas.map(function(c){ return '<option value="' + h(c.id) + '"' + (c.id === S.canchaSel ? ' selected' : '') + '>' + h(c.nombre) + '</option>'; }).join('');
-  var pcts = [[100,'100 %'],[95,'95 %'],[85,'85 %'],[75,'3/4'],[37.5,'3/8']].map(function(p){ return '<option value="' + p[0] + '"' + (S.pct === p[0] ? ' selected' : '') + '>' + p[1] + '</option>'; }).join('');
+  var pcts = PCTS.map(function(p){ return '<option value="' + p[0] + '"' + (S.pct === p[0] ? ' selected' : '') + '>' + p[1] + '</option>'; }).join('');
   var malo = S.indice != null && isNaN(S.indice);
   var cSel = cancha(S.canchaSel), tees = teesDe(cSel), teeAct = teeElegido(cSel).tee;
   var selTee = tees.length < 2 ? '' : '<div class="campo"><label for="sel-tee">Tee de salida</label><select id="sel-tee">' + tees.slice().sort(function(a, b){ return suma(b.yardas, 0, 18) - suma(a.yardas, 0, 18); }).map(function(x){ return '<option value="' + h(x.tee) + '"' + (x.tee === teeAct ? ' selected' : '') + '>' + h(x.tee) + ' · ' + miles(suma(x.yardas, 0, 18)) + ' yardas' + (suma(x.par, 0, 18) !== parTotal(cSel) ? ' · par ' + suma(x.par, 0, 18) : '') + '</option>'; }).join('') + '</select></div>';
@@ -776,9 +776,36 @@ function htmlHoyo(r, t){
 }
 function vistaRonda(){
   var r = S.ronda, t = resumenRonda(r);
-  return '<div class="seg" role="group" aria-label="Modo"><button type="button" data-acc="modo" data-m="hoyo" aria-pressed="' + (S.modo === 'hoyo') + '">Hoyo por hoyo</button><button type="button" data-acc="modo" data-m="tarjeta" aria-pressed="' + (S.modo === 'tarjeta') + '">Tarjeta</button></div>' +
+  return (r.editando ? htmlEdicion(r) : '') + '<div class="seg" role="group" aria-label="Modo"><button type="button" data-acc="modo" data-m="hoyo" aria-pressed="' + (S.modo === 'hoyo') + '">Hoyo por hoyo</button><button type="button" data-acc="modo" data-m="tarjeta" aria-pressed="' + (S.modo === 'tarjeta') + '">Tarjeta</button></div>' +
     htmlMarcador(r) + (S.modo === 'hoyo' ? htmlHoyo(r, t) : htmlTarjeta(r, t)) + htmlTotales(t) +
-    '<div class="fila"><button type="button" class="btn pel" data-acc="descartar">Descartar</button><button type="button" class="btn" data-acc="terminar">Terminar ronda</button></div>';
+    '<div class="fila"><button type="button" class="btn pel" data-acc="descartar">' + (r.editando ? 'Cancelar edición' : 'Descartar') + '</button><button type="button" class="btn' + (r.editando ? ' pri' : '') + '" data-acc="terminar">' + (r.editando ? 'Guardar cambios' : 'Terminar ronda') + '</button></div>';
+}
+
+/* ---------- Edición de una ronda guardada ----------
+   La ronda se copia a S.ronda con editando:true y se corrige en la pantalla de ronda. La guardada no se toca hasta «Guardar cambios». */
+var PCTS = [[100,'100 %'],[95,'95 %'],[85,'85 %'],[75,'3/4'],[37.5,'3/8']];
+function recalcularRonda(r){ var hc = handicapCancha(r.indice, r.slope, r.calificacion, suma(r.par, 0, 18)); r.hCancha = Math.round(hc * 100) / 100; r.hJuego = handicapJuego(hc, r.pct); }
+function teeDeRonda(r, c){ var ts = teesDe(c); for (var i = 0; i < ts.length; i++) if (ts[i].tee === r.tee) return ts[i]; return null; }
+/* Qué datos de la cancha son hoy distintos de los que guardó la ronda. Lista vacía: son los mismos. */
+function difCancha(r, c){
+  var d = [], te = teeDeRonda(r, c), igual = function(a, b){ return Array.isArray(a) && Array.isArray(b) && a.join() === b.join(); };
+  if (!igual(r.hcp, c.hcp)) d.push('el hándicap de los hoyos');
+  if (te){ if (!igual(r.par, te.par)) d.push('el par'); if (r.slope !== te.slope || r.calificacion !== te.calificacion) d.push('el slope o la calificación'); if (!igual(r.yardas, te.yardas)) d.push('las yardas'); }
+  return d;
+}
+function enumerar(a){ return a.length < 2 ? a.join('') : a.slice(0, -1).join(', ') + ' y ' + a[a.length - 1]; }
+function htmlEdicion(r){
+  var c = canchaExacta(r.canchaId), d = c ? difCancha(r, c) : [];
+  var pcts = PCTS.map(function(p){ return '<option value="' + p[0] + '"' + (r.pct === p[0] ? ' selected' : '') + '>' + p[1] + '</option>'; }).join('');
+  if (!PCTS.some(function(p){ return p[0] === r.pct; })) pcts += '<option value="' + h(r.pct) + '" selected>' + h(textoPct(r.pct)) + '</option>';
+  return '<section class="panel"><h2>Editando una ronda guardada</h2>' +
+    '<div class="fila tres"><div class="campo" style="flex:1.6 1 130px"><label for="ed-r-fecha">Fecha</label><input id="ed-r-fecha" type="date" value="' + h(r.fecha) + '" max="' + hoy() + '"></div>' +
+    '<div class="campo"><label for="ed-r-indice">Índice (HI)</label><input id="ed-r-indice" inputmode="decimal" autocomplete="off" maxlength="6" value="' + h(ui.edIndice != null ? ui.edIndice : textoIndice(r.indice)) + '"></div>' +
+    '<div class="campo"><label for="ed-r-pct">Porcentaje</label><select id="ed-r-pct">' + pcts + '</select></div></div>' +
+    (ui.edError ? '<p class="error" id="err-ed-r">' + h(ui.edError) + '</p>' : '') +
+    '<p class="nota">Tee ' + h(r.tee) + ' · Hándicap de juego ' + textoJuego(r.hJuego) + '. Corrija abajo los golpes y los putts de cada hoyo y toque «Guardar cambios».</p>' +
+    (d.length ? '<p class="nota">La cancha tiene hoy otros datos que esta ronda: ' + enumerar(d) + '.</p><button type="button" class="btn ch" data-acc="ronda-datos-cancha">Usar los datos actuales de la cancha</button>' : c ? '<p class="nota">La ronda ya usa los datos actuales de la cancha.</p>' : '') +
+    '</section>';
 }
 
 /* ---------- Vista: historial ---------- */
@@ -786,9 +813,9 @@ function vistaHistorial(){
   if (ui.detalle){
     var r = null; S.historial.forEach(function(x){ if (x.id === ui.detalle) r = x; });
     if (r){ var t = resumenRonda(r);
-      return '<section class="panel"><h2>' + h(r.nombre) + '</h2><p class="nota">' + fecha(r.fecha) + ' · Tee ' + h(r.tee) + ' · Índice ' + textoIndice(r.indice) + ' · Hándicap de juego ' + textoJuego(r.hJuego) + ' (' + textoPct(r.pct) + ')' + (t.completa ? '' : ' · Ronda incompleta: ' + t.jugados + ' hoyos') + (modalidadDe(r) === 'match' ? ' · Match play contra ' + h(nombreRival(r)) + ', que jugó con ' + textoJuego(r.rival.hJuego) : '') + '</p></section>' +
+      return '<section class="panel"><h2>' + h(r.nombre) + '</h2><p class="nota">' + fecha(r.fecha) + ' · Tee ' + h(r.tee) + ' · Índice ' + textoIndice(r.indice) + ' · Hándicap de juego ' + textoJuego(r.hJuego) + ' (' + textoPct(r.pct) + ')' + (t.completa ? '' : ' · Ronda incompleta: ' + t.jugados + ' hoyos') + (modalidadDe(r) === 'match' ? ' · Match play contra ' + h(nombreRival(r)) + ', que jugó con ' + textoJuego(r.rival.hJuego) : '') + (r.editada ? ' · Editada el ' + fecha(r.editada) : '') + '</p></section>' +
         htmlMarcador(r) + htmlTotales(t) + htmlTarjeta(r, t) +
-        '<div class="fila"><button type="button" class="btn sua" data-acc="volver">◀ Volver</button><button type="button" class="btn" data-acc="copiar-ronda">Copiar resumen</button><button type="button" class="btn pel" data-acc="borrar-ronda">Borrar</button></div>'; }
+        '<div class="fila"><button type="button" class="btn sua" data-acc="volver">◀ Volver</button><button type="button" class="btn" data-acc="copiar-ronda">Copiar resumen</button><button type="button" class="btn" data-acc="editar-ronda">Editar</button><button type="button" class="btn pel" data-acc="borrar-ronda">Borrar</button></div>'; }
     ui.detalle = null;
   }
   var lista = S.historial.length ? S.historial.map(function(r){ var t = resumenRonda(r);
@@ -799,7 +826,7 @@ function vistaHistorial(){
 
 /* ---------- Vista: más ----------
    Manual de uso, copia de seguridad y versión. El manual nombra los botones tal como se ven en la app. */
-var APP_V = '13 · 19/12/2026';
+var APP_V = '14 · 19/12/2026';
 var MANUAL = [
   { t:'Empezar una ronda', pasos:['Toque «Ronda».', 'Elija la cancha. Si tiene varios tees, elija el «Tee de salida».', 'Escriba su índice (HI). La app lo recuerda para la próxima vez.', 'Elija el porcentaje del hándicap. Si no sabe cuál va, deje 100 %.', 'Elija la modalidad y toque «Empezar ronda».'],
     nota:'El número grande es su hándicap de juego para esa cancha y ese tee.' },
@@ -809,7 +836,7 @@ var MANUAL = [
   { t:'Jugar un match contra un rival', pasos:['En «Nueva ronda», elija la modalidad «Match play contra un rival».', 'Escriba el nombre del rival y su hándicap de juego. Si solo sabe su índice, cambie «Dato del rival» a «Índice (HI)».', 'La app le dice quién da golpes y en qué hoyos.', 'En cada hoyo anote sus golpes y los del rival. Si el hoyo se concedió, toque «Gané», «Empaté» o «Perdí».'],
     nota:'Arriba ve cómo va el partido. Si levanta la pelota, pierde el hoyo. Cuando el partido ya está definido, los hoyos que siga jugando no cuentan para el match, pero sí para su tarjeta. Con la ronda empezada no se puede cambiar la modalidad ni el rival.' },
   { t:'Jugar contra el par', puntos:['En «Nueva ronda», elija la modalidad «Contra el par». No hace falta rival.', 'En cada hoyo la app compara su neto con el par: con menos gana el hoyo, con igual lo empata y con más lo pierde.', 'Arriba ve la cuenta: hoyos ganados menos hoyos perdidos.'] },
-  { t:'Terminar la ronda y verla después', pasos:['Al final, baje y toque «Terminar ronda». Queda guardada en «Historial».', 'En «Historial», toque una ronda para ver su tarjeta.', 'Ahí puede tocar «Copiar resumen» para mandarla por mensaje, o «Borrar» para eliminarla.'],
+  { t:'Terminar la ronda y verla después', pasos:['Al final, baje y toque «Terminar ronda». Queda guardada en «Historial».', 'En «Historial», toque una ronda para ver su tarjeta.', 'Ahí puede tocar «Copiar resumen» para mandarla por mensaje, o «Borrar» para eliminarla.', 'Para corregirla, toque «Editar»: se abre como una ronda en curso. Cambie la fecha, el índice, el porcentaje, los golpes o los putts y toque «Guardar cambios». «Cancelar edición» la deja como estaba.'],
     nota:'«Descartar» borra la ronda en curso sin guardarla. No se puede deshacer.' },
   { t:'Canchas y tees', puntos:['En «Canchas», toque una cancha para ver o corregir sus datos.', 'Cada tee tiene su slope, su calificación y sus yardas. Con «Agregar otro tee» suma uno nuevo.', '«Agregar cancha» crea una cancha nueva: hay que cargar el par y el hándicap de los 18 hoyos.', '«Volver a los datos de la AAG» repone los datos originales y conserva sus notas.', '«Info de la cancha» guarda las reglas locales, las marcas de distancia y el contacto del club. Durante la ronda se abre con el botón «Info de la cancha».'],
     nota:'Los datos vienen de la app Matriculados de la AAG. Si el club cambia la tarjeta, corríjala acá. Las rondas ya guardadas no cambian.' },
@@ -953,7 +980,7 @@ function pintar(){
   m.innerHTML = v === 'historial' ? vistaHistorial() : v === 'canchas' ? vistaCanchas() : v === 'ayuda' ? vistaAyuda() : v === 'mas' ? vistaMas() : S.ronda ? vistaRonda() : vistaNueva();
   document.querySelectorAll('.pie button').forEach(function(b){ if (b.dataset.v === v) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); });
   var r = S.ronda;
-  document.getElementById('cab-sub').textContent = v === 'ronda' && r ? r.nombre + ' · ' + fecha(r.fecha) + ' · Juego ' + textoJuego(r.hJuego) + (modalidadDe(r) === 'match' ? ' · Match' : modalidadDe(r) === 'par' ? ' · Contra el par' : '') : v === 'historial' ? 'Rondas guardadas en este teléfono' : v === 'canchas' ? 'Datos de las tarjetas' : v === 'ayuda' ? 'Consejos, sus yardas y sus apuntes' : v === 'mas' ? 'Manual de uso, respaldo y versión' : 'Golpes, neto y Stableford';
+  document.getElementById('cab-sub').textContent = v === 'ronda' && r ? (r.editando ? 'Editando · ' : '') + r.nombre + ' · ' + fecha(r.fecha) + ' · Juego ' + textoJuego(r.hJuego) + (modalidadDe(r) === 'match' ? ' · Match' : modalidadDe(r) === 'par' ? ' · Contra el par' : '') : v === 'historial' ? 'Rondas guardadas en este teléfono' : v === 'canchas' ? 'Datos de las tarjetas' : v === 'ayuda' ? 'Consejos, sus yardas y sus apuntes' : v === 'mas' ? 'Manual de uso, respaldo y versión' : 'Golpes, neto y Stableford';
   pintarCapa();
 }
 function pintarCapa(){
@@ -1023,13 +1050,32 @@ var ACC = {
   terminar: function(){
     var t = resumenRonda(S.ronda);
     if (!t.jugados && !(modalidadDe(S.ronda) === 'match' && resumenMatch(S.ronda).jugados)) return avisar('Todavía no cargó ningún hoyo.');
-    preguntar('Terminar la ronda', (t.completa ? 'Se guarda en el historial con ' + t.golpes + ' golpes, neto ' + t.neto + ' y ' + t.puntos + ' puntos.' + (t.levantados ? ' Los golpes y el neto no incluyen ' + (t.levantados === 1 ? 'el hoyo levantado.' : 'los ' + t.levantados + ' hoyos levantados.') : '') :'Faltan ' + (18 - t.jugados) + ' hoyos. Se guarda como ronda incompleta.') + (modalidadDe(S.ronda) === 'medal' ? '' : ' ' + textoModalidad(S.ronda) + '.'), 'Guardar ronda', 'Seguir jugando', false,
-      function(){ var r = S.ronda; delete r.hoyo; r.guardada = new Date().toISOString(); S.historial.unshift(r); S.ronda = null; S.vista = 'historial'; ui.detalle = r.id; });
+    var ed = !!S.ronda.editando;
+    preguntar(ed ? 'Guardar los cambios' : 'Terminar la ronda', (t.completa ? 'Se guarda en el historial con ' + t.golpes + ' golpes, neto ' + t.neto + ' y ' + t.puntos + ' puntos.' + (t.levantados ? ' Los golpes y el neto no incluyen ' + (t.levantados === 1 ? 'el hoyo levantado.' : 'los ' + t.levantados + ' hoyos levantados.') : '') :'Faltan ' + (18 - t.jugados) + ' hoyos. Se guarda como ronda incompleta.') + (modalidadDe(S.ronda) === 'medal' ? '' : ' ' + textoModalidad(S.ronda) + '.') + (ed ? ' Reemplaza a la ronda que estaba guardada.' : ''), ed ? 'Guardar cambios' : 'Guardar ronda', ed ? 'Seguir editando' : 'Seguir jugando', false,
+      function(){ var r = S.ronda, k = -1; delete r.hoyo;
+        if (ed){ delete r.editando; r.editada = hoy(); S.historial.forEach(function(x, i){ if (x.id === r.id) k = i; }); ui.edIndice = ui.edError = null; }
+        else r.guardada = new Date().toISOString();
+        if (k >= 0) S.historial[k] = r; else S.historial.unshift(r);
+        if (ed) S.historial = S.historial.map(function(x, i){ return [x, i]; }).sort(function(a, b){ return a[0].fecha === b[0].fecha ? a[1] - b[1] : a[0].fecha < b[0].fecha ? 1 : -1; }).map(function(p){ return p[0]; });
+        S.ronda = null; S.vista = 'historial'; ui.detalle = r.id; });
   },
-  descartar: function(){ preguntar('Descartar la ronda', 'Se pierden los golpes cargados en esta ronda. No se puede deshacer.', 'Descartar', 'Seguir jugando', true, function(){ S.ronda = null; }); },
+  descartar: function(){
+    if (S.ronda.editando) return preguntar('Cancelar la edición', 'La ronda queda en el historial como estaba, sin estos cambios.', 'Cancelar edición', 'Seguir editando', true, function(){ var id = S.ronda.id; S.ronda = null; ui.edIndice = ui.edError = null; S.vista = 'historial'; ui.detalle = id; });
+    preguntar('Descartar la ronda', 'Se pierden los golpes cargados en esta ronda. No se puede deshacer.', 'Descartar', 'Seguir jugando', true, function(){ S.ronda = null; }); },
   ver: function(b){ ui.detalle = b.dataset.id; pintar(); document.getElementById('vista').scrollTop = 0; },
   volver: function(){ ui.detalle = null; pintar(); },
   'copiar-ronda': function(){ S.historial.forEach(function(r){ if (r.id === ui.detalle) copiar(textoRonda(r), 'Resumen copiado.'); }); },
+  'editar-ronda': function(){
+    if (S.ronda) return avisar(S.ronda.editando ? 'Ya está editando una ronda. Guárdela o cancele la edición.' : 'Termine o descarte la ronda en curso antes de editar otra.');
+    var r = null; S.historial.forEach(function(x){ if (x.id === ui.detalle) r = x; }); if (!r) return;
+    S.ronda = copia(r); S.ronda.hoyo = 0; S.ronda.editando = true; delete S.ronda.editada; ui.edIndice = ui.edError = null; normalizar();
+    S.vista = 'ronda'; S.modo = 'hoyo'; ui.detalle = null; cambio(); document.getElementById('vista').scrollTop = 0;
+  },
+  'ronda-datos-cancha': function(){
+    var r = S.ronda, c = r && canchaExacta(r.canchaId); if (!c || !r.editando) return; var d = difCancha(r, c); if (!d.length) return;
+    preguntar('Usar los datos actuales', 'Se recalcula la ronda con los datos de hoy de la cancha: ' + enumerar(d) + '. Los golpes y los putts no cambian.', 'Recalcular', 'Cancelar', false,
+      function(){ var te = teeDeRonda(r, c); r.hcp = c.hcp.slice(); if (te){ r.par = te.par.slice(); r.slope = te.slope; r.calificacion = te.calificacion; r.yardas = te.yardas.slice(); } recalcularRonda(r); });
+  },
   'borrar-ronda': function(){ preguntar('Borrar esta ronda', 'Se elimina del historial de este teléfono. No se puede deshacer.', 'Borrar', 'Cancelar', true, function(){ S.historial = S.historial.filter(function(r){ return r.id !== ui.detalle; }); ui.detalle = null; }); },
   'copiar-respaldo': function(){ copiar(JSON.stringify({ app:'golf-tarjeta', v:1, indice:S.indice, pct:S.pct, canchas:S.canchas, historial:S.historial, tips:S.tips, yardas:S.yardas, apuntes:S.apuntes, datos:S.datos }), 'Respaldo copiado. Péguelo en un lugar seguro.'); },
   'abrir-restaurar': function(){ ui.restaurar = !ui.restaurar; pintar(); },
@@ -1111,6 +1157,13 @@ document.addEventListener('change', function(e){
   if (e.target.id === 'sel-tee'){ S.teeSel[S.canchaSel] = e.target.value; cambio(); }
   if (e.target.id === 'sel-pct'){ S.pct = Number(e.target.value); guardar(); document.getElementById('previa').innerHTML = htmlPrevia(); }
   if (e.target.id === 'sel-modalidad'){ S.modalidad = e.target.value; cambio(); }
+  if (S.ronda && S.ronda.editando && /^ed-r-/.test(e.target.id)){ var re = S.ronda, val = e.target.value;
+    if (e.target.id === 'ed-r-fecha'){ if (/^\d{4}-\d{2}-\d{2}$/.test(val) && val <= hoy()) re.fecha = val; }
+    if (e.target.id === 'ed-r-pct'){ var pp = Number(val); if (pp > 0 && pp <= 100){ re.pct = pp; recalcularRonda(re); } }
+    if (e.target.id === 'ed-r-indice'){ var ix = leerIndice(val);
+      if (ix == null || isNaN(ix)){ ui.edIndice = val; ui.edError = 'El índice debe ser un número entre +10 y 54. No se cambió.'; }
+      else { re.indice = ix; ui.edIndice = ui.edError = null; recalcularRonda(re); } }
+    cambio(); }
   if (e.target.id === 'sel-rival-tipo'){ S.rival.tipo = e.target.value === 'indice' ? 'indice' : 'juego'; S.rival.valor = ''; cambio(); var er = document.getElementById('inp-rival-valor'); if (er) er.focus(); }
 });
 
