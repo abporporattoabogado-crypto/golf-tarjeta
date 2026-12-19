@@ -34,6 +34,10 @@ Manual de uso por temas, escrito en lenguaje simple y con los nombres de los bot
 - Stableford: 2 puntos por el par neto, uno más por cada golpe menos, nunca menos de cero.
 - Putts: se anotan aparte en cada hoyo y ya están incluidos en los golpes; no se suman. Con ellos se calculan el total, el promedio por hoyo, los hoyos con tres putts o más y los greens en regulación (llegar al green con dos golpes menos que el par, o menos).
 
+## La Cumbre: hándicap de los hoyos
+
+En La Cumbre, el hándicap de cada hoyo es el de la tarjeta impresa del club del 19/12/2026, que coincide con el sitio web del club: 1, 9, 3, 17, 15, 5, 7, 13, 11 en la ida y 14, 8, 18, 2, 16, 4, 10, 6, 12 en la vuelta. La app Matriculados de la AAG da otro orden en los hoyos 2, 4, 7, 10 y 14. El slope, la calificación y las yardas siguen siendo los de la AAG. Las rondas ya guardadas no cambian.
+
 ## Tees
 
 Cada cancha tiene un tee principal y puede tener otros (azul, negro, etc.). El hándicap de cada hoyo es de la cancha y vale para todos los tees. El par también, salvo que un tee tenga par propio. Cada tee tiene su slope, su calificación y sus yardas. Si la cancha tiene más de un tee, al empezar la ronda se elige el «Tee de salida» y la app calcula el hándicap de juego con los datos de ese tee. Los tees se agregan, corrigen o quitan en «Canchas».
@@ -49,7 +53,7 @@ Tees cargados además del Blanco, tomados de la app Matriculados de la AAG el 18
 
 ## Info de la cancha
 
-Cada cancha tiene una ficha de texto libre para las reglas locales, las marcas de distancia, la posición de bandera y el contacto del club. Durante la ronda se abre con el botón «Info de la cancha» y se edita en «Canchas». Vienen cargadas las de Ascochinga y Valle del Golf, resumidas de las tarjetas impresas de cada club (10/01/2026 y 05/09/2026). Las reglas locales pueden cambiar: vale la tarjeta del día.
+Cada cancha tiene una ficha de texto libre para las reglas locales, las marcas de distancia, la posición de bandera y el contacto del club. Durante la ronda se abre con el botón «Info de la cancha» y se edita en «Canchas». Vienen cargadas las de Ascochinga y Valle del Golf, resumidas de las tarjetas impresas de cada club (10/01/2026 y 05/09/2026), y la de La Cumbre, resumida de las reglas locales que el club publica con el código QR de su tarjeta (19/12/2026). Las reglas locales pueden cambiar: vale la tarjeta del día.
 
 El porcentaje del hándicap se elige al empezar la ronda: 100 %, 95 %, 85 %, 3/4 o 3/8.
 
