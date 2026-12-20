@@ -1,6 +1,6 @@
 /* Justiz Golf: deja la app guardada en el teléfono para que abra sin señal.
    Al cambiar la app, subir el número de VERSION para que los teléfonos tomen la nueva. */
-const VERSION = 'golf-tarjeta-16';
+const VERSION = 'golf-tarjeta-17';
 const BASE = ['index.html', 'manifest.webmanifest', 'icono-192.png', 'icono-512.png'];
 
 self.addEventListener('install', e => {

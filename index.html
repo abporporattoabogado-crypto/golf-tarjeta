@@ -296,6 +296,10 @@ h2.tit{font:700 18px/1.15 var(--f-num);margin:4px 2px -6px}
 .mjug .btn{flex:none}
 .tj .nj{display:inline-block;max-width:62px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;vertical-align:bottom}
 .tj.pos td.nom{text-align:left;padding-left:8px;font-weight:600;overflow-wrap:anywhere}
+/* Tarjeta: los títulos de las columnas quedan fijos arriba al bajar. overflow:clip recorta las esquinas sin crear
+   un área de desplazamiento propia, que es lo que impediría que el encabezado se quede pegado. */
+.tabla-caja.fija{overflow:clip}
+.tabla-caja.fija thead th{position:sticky;top:-6px;z-index:3;background:var(--hoja);border-bottom:0;box-shadow:inset 0 -1px 0 var(--linea),0 7px 10px -8px rgba(0,0,0,.45)}
 </style>
 </head>
 <body>
@@ -861,7 +865,7 @@ function htmlTarjeta(r, t){
   var cab = md === 'match' ? '<th>Golpes</th><th>Rival</th><th>Match</th>' : '<th>Golpes</th><th>Rec.</th><th>Neto</th>' + (md === 'par' ? '<th>C. par</th>' : '');
   var ley = md === 'match' ? ' Rival: golpes del rival; «c» es hoyo concedido. Punto verde: golpe de ventaja en el match. Match: cómo queda el partido después del hoyo (+ arriba, − abajo, = iguales; raya: ya estaba definido).' :
     ' Rec.: golpes que recibe en el hoyo.' + (md === 'par' ? ' C. par: + hoyo ganado, 0 empatado, − perdido.' : '');
-  return '<div class="tabla-caja"><table class="tj"><thead><tr><th>Hoyo</th><th>Par</th><th>Hcp</th>' + cab + '<th>Pts</th><th>Putts</th></tr></thead><tbody>' +
+  return '<div class="tabla-caja fija"><table class="tj"><thead><tr><th>Hoyo</th><th>Par</th><th>Hcp</th>' + cab + '<th>Pts</th><th>Putts</th></tr></thead><tbody>' +
     t.hoyos.slice(0, 9).map(function(x, k){ return fila(x, k); }).join('') + sub('Ida', t.ida, 0, 9, 'sub') + t.hoyos.slice(9).map(function(x, k){ return fila(x, k + 9); }).join('') + sub('Vta', t.vuelta, 9, 18, 'sub') + sub('Total', t, 0, 18, 'total') +
     '</tbody></table></div><p class="leyenda">Círculo verde: bajo el par; lleno y con doble línea, eagle o mejor. Cuadrado naranja: bogey. Cuadrado rojo con doble línea: doble bogey o más. Sin color: par. ✕ roja: levantó la pelota.' + ley + ' Putts: ya están incluidos en los golpes.</p>';
 }
@@ -878,7 +882,7 @@ function htmlGrupoTarjeta(r){
   var pos = posicionesGrupo(r);
   var tabla = !pos.length ? '' : '<div class="tabla-caja"><table class="tj pos"><thead><tr><th>Puesto</th><th>Jugador</th><th>Golpes</th><th>Neto</th><th>Pts</th><th>Hoyos</th></tr></thead><tbody>' +
     pos.map(function(j){ return '<tr><td class="h">' + (j.puesto == null ? '–' : j.puesto + '.º') + '</td><td class="nom">' + h(j.nombre) + '</td><td>' + (j.t.conGolpes ? j.t.golpes : '–') + '</td><td>' + (j.conHcp && j.t.conGolpes ? j.t.neto : '–') + '</td><td>' + (j.conHcp ? j.t.puntos : '–') + '</td><td>' + j.t.jugados + '</td></tr>'; }).join('') + '</tbody></table></div>';
-  return '<h2 class="tit">Grupo</h2><div class="tabla-caja"><table class="tj"><thead><tr><th>Hoyo</th><th>Par</th>' + js.map(function(j){ return '<th><span class="nj">' + h(j.nombre) + '</span></th>'; }).join('') + '</tr></thead><tbody>' + cuerpo + '</tbody></table></div>' +
+  return '<h2 class="tit">Grupo</h2><div class="tabla-caja fija"><table class="tj"><thead><tr><th>Hoyo</th><th>Par</th>' + js.map(function(j){ return '<th><span class="nj">' + h(j.nombre) + '</span></th>'; }).join('') + '</tr></thead><tbody>' + cuerpo + '</tbody></table></div>' +
     (tabla ? '<h2 class="tit">Posiciones</h2>' + tabla : '') +
     '<p class="leyenda">Posiciones por puntos Stableford, con los hoyos que cada uno tiene cargados. Quien no tiene hándicap va al final, sin puesto, con sus golpes.' + (js.some(function(j){ return j.rival; }) ? ' «c»: hoyo concedido en el match.' : '') + '</p>';
 }
@@ -1097,7 +1101,7 @@ function vistaHistorial(){
 
 /* ---------- Vista: más ----------
    Manual de uso, copia de seguridad y versión. El manual nombra los botones tal como se ven en la app. */
-var APP_V = '16 · 19/12/2026';
+var APP_V = '17 · 20/12/2026';
 var MANUAL = [
   { t:'Empezar una ronda', pasos:['Toque «Ronda».', 'Elija la cancha. Si tiene varios tees, elija el «Tee de salida».', 'Escriba su índice (HI). La app lo recuerda para la próxima vez.', 'Elija el porcentaje del hándicap. Si no sabe cuál va, deje 100 %.', 'Elija la modalidad y toque «Empezar ronda».'],
     nota:'El número grande es su hándicap de juego para esa cancha y ese tee.' },
@@ -1105,7 +1109,7 @@ var MANUAL = [
     nota:'«Borrar» limpia los golpes del jugador elegido en ese hoyo. Todo se guarda solo, no hace falta ningún botón de guardar. La guía, sus notas, la imagen, el video y la info de la cancha están más abajo, en «Del hoyo».' },
   { t:'Jugar con compañeros', pasos:['En «Nueva ronda», toque «Agregar jugador» y escriba el nombre. Puede sumar hasta 3 compañeros.', 'Si quiere que la app le calcule neto y Stableford a un compañero, cargue su hándicap de juego o su índice. Si lo deja vacío, lleva solo sus golpes.', 'Durante la ronda hay una fila por jugador. Toque los golpes: se cargan al jugador marcado en verde y la app pasa sola al siguiente.', 'Para corregir a alguien, toque su fila y después el número.', 'En «Tarjeta», más abajo, están los golpes de todos y las posiciones del grupo.'],
     nota:'Cada ronda nueva empieza sin compañeros. Los que tienen nombre quedan guardados en «Compañeros frecuentes»: la próxima vez los agrega con un toque. Con «Quitar de la lista» los borra. Los putts y las estadísticas son solo los suyos. Con la ronda empezada, puede agregar o quitar un jugador desde el botón «⋯». Los nombres quedan solo en este teléfono.' },
-  { t:'Ver cómo va la ronda', puntos:['Arriba, toque «Tarjeta» para ver los 18 hoyos juntos y «Hoyo» para volver.', 'En «Tarjeta», arriba, y en «Hoyo», al pie, hay cuatro números: golpes, sobre par, neto y puntos Stableford. En «Hoyo», además, su fila muestra los puntos del hoyo y el total que lleva.', 'En la tarjeta, en las filas de los jugadores y en la fila de hoyos de arriba, el verde es bajo el par, el naranja es un golpe sobre el par y el rojo es dos o más. El par va sin color.', 'Además, lo que está bajo el par lleva un círculo y lo que está sobre el par, un cuadrado.', 'Si anota los putts, la app cuenta cuántos lleva, los tres putts y los greens en regulación.'] },
+  { t:'Ver cómo va la ronda', puntos:['Arriba, toque «Tarjeta» para ver los 18 hoyos juntos y «Hoyo» para volver.', 'Al bajar por la tarjeta, los títulos de las columnas (hoyo, par, golpes…) quedan fijos arriba.', 'En «Tarjeta», arriba, y en «Hoyo», al pie, hay cuatro números: golpes, sobre par, neto y puntos Stableford. En «Hoyo», además, su fila muestra los puntos del hoyo y el total que lleva.', 'En la tarjeta, en las filas de los jugadores y en la fila de hoyos de arriba, el verde es bajo el par, el naranja es un golpe sobre el par y el rojo es dos o más. El par va sin color.', 'Además, lo que está bajo el par lleva un círculo y lo que está sobre el par, un cuadrado.', 'Si anota los putts, la app cuenta cuántos lleva, los tres putts y los greens en regulación.'] },
   { t:'Jugar un match contra un rival', pasos:['En «Nueva ronda», elija la modalidad «Match play contra un rival».', 'Escriba el nombre del rival y su hándicap de juego. Si solo sabe su índice, cambie «Dato del rival» a «Índice (HI)».', 'La app le dice quién da golpes y en qué hoyos.', 'En cada hoyo anote sus golpes y los del rival. Si el hoyo se concedió, toque la fila del rival y después «Gané», «Empaté» o «Perdí».'],
     nota:'Arriba ve cómo va el partido. Si levanta la pelota, pierde el hoyo. Cuando el partido ya está definido, los hoyos que siga jugando no cuentan para el match, pero sí para su tarjeta. Con la ronda empezada no se puede cambiar la modalidad ni el rival. Puede sumar hasta 2 compañeros más, que no juegan el match.' },
   { t:'Jugar contra el par', puntos:['En «Nueva ronda», elija la modalidad «Contra el par». No hace falta rival.', 'En cada hoyo la app compara su neto con el par: con menos gana el hoyo, con igual lo empata y con más lo pierde.', 'Arriba ve la cuenta: hoyos ganados menos hoyos perdidos.'] },
