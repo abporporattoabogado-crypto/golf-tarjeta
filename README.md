@@ -82,6 +82,24 @@ Las Reglas de Hándicap (Apéndice C) recomiendan 100 % del hándicap de cancha 
 
 El nombre del rival y sus golpes se guardan solo en el teléfono, con la ronda.
 
+## Varios jugadores
+
+Una ronda puede llevar hasta 4 jugadores: quien usa la app y hasta 3 compañeros. En «Nueva ronda», «Agregar jugador» suma un compañero con su nombre y, si se quiere, su hándicap de juego o su índice.
+
+- **Con hándicap:** la app le calcula neto y Stableford, igual que al dueño de la tarjeta. Con el índice, usa la misma cancha, el mismo tee y el mismo porcentaje.
+- **Sin hándicap:** lleva solo sus golpes.
+- **Carga:** en la pantalla del hoyo hay una fila por jugador y un solo teclado. El número tocado se carga al jugador marcado y la selección pasa al siguiente que no tiene golpes en ese hoyo.
+- **Tarjeta:** debajo de la tarjeta propia hay una tabla con los golpes de todos y las posiciones del grupo por puntos Stableford. Quien no tiene hándicap va al final, sin puesto.
+- **Match play:** el primer compañero es el rival. Los demás (hasta 2) no juegan el match.
+- **Compañeros frecuentes:** los compañeros con nombre quedan en una lista para agregarlos con un toque. Cada ronda nueva empieza sin compañeros.
+- **Con la ronda empezada:** el botón «⋯» permite agregar o quitar un jugador.
+
+Los putts, los greens en regulación y los golpes medidos con GPS son solo de quien usa la app. Los nombres y los golpes de los compañeros se guardan solo en el teléfono, con la ronda, y entran en la copia de seguridad.
+
+## Pantalla de ronda
+
+De arriba hacia abajo: «Hoyo» / «Tarjeta» y el botón «⋯» (jugadores, «Terminar ronda» y «Descartar»); la fila de los 18 hoyos; el hoyo con flechas para pasar al anterior y al siguiente; una línea de GPS que se abre al tocarla; las filas de los jugadores; el teclado de golpes; los putts. Debajo, el bloque «Del hoyo» con la guía, las notas, las imágenes, el video y la info de la cancha, y al pie los totales. «Terminar ronda» también aparece en el hoyo 18 y al pie de «Tarjeta».
+
 ## Archivos
 
 - `index.html`: toda la app.

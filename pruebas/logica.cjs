@@ -2,7 +2,7 @@
 const fs = require('fs'), path = require('path');
 const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
 const bloque = html.match(/\/\* <logica>[\s\S]*?\/\* <\/logica> \*\//);
-eval(bloque[0] + ';globalThis.L={redondear,handicapCancha,handicapJuego,golpesRecibidos,puntosStableford,resumenRonda,validarCancha,puttsValidos,greenEnRegulacion,golpesMatch,hoyoMatch,resumenMatch,textoMatch,resumenContraPar,yardasEntre,CANCHAS_AAG};');
+eval(bloque[0] + ';globalThis.L={redondear,handicapCancha,handicapJuego,golpesRecibidos,puntosStableford,resumenRonda,validarCancha,puttsValidos,greenEnRegulacion,golpesMatch,hoyoMatch,resumenMatch,textoMatch,resumenContraPar,yardasEntre,golpesLimpios,resumenDe,grupoDe,posicionesGrupo,CANCHAS_AAG};');
 const L = globalThis.L; let fallas = 0;
 const ok = (nombre, cond, extra) => { if (!cond) fallas++; console.log((cond ? 'OK    ' : 'FALLA ') + nombre + (extra ? ' -> ' + extra : '')); };
 const suma = a => a.reduce((x, y) => x + y, 0);
@@ -117,4 +117,33 @@ ok('distancia: un milesimo de grado de latitud son 121,60 yardas', cerca(L.yarda
 ok('distancia: un milesimo de grado de longitud a 30,975 grados sur son 104,26 yardas', cerca(L.yardasEntre([-30.975, -64.49], [-30.975, -64.491]), 104.26, 0.01));
 ok('distancia: mismo punto da cero y no depende del sentido', L.yardasEntre([-31.3, -64.3], [-31.3, -64.3]) === 0 && cerca(L.yardasEntre([-31.3, -64.3], [-31.302, -64.303]), L.yardasEntre([-31.302, -64.303], [-31.3, -64.3]), 1e-9));
 ok('distancia: 150 yardas hacia el sur', cerca(L.yardasEntre([-31.3, -64.3], [-31.3 - 150 / 121603.4, -64.3]), 150, 0.01));
+
+/* Varios jugadores. Cancha de prueba: 18 hoyos de par 4, hándicap de hoyos 1 a 18. */
+{
+  const todos = v => Array(18).fill(v), hcp = Array.from({ length:18 }, (_, i) => i + 1);
+  const r = { par:todos(4), hcp, hJuego:18, golpes:todos(5), putts:todos(null), modalidad:'medal', otros:[
+    { nombre:'Ana', hJuego:0, golpes:[3].concat(Array(17).fill(4)) },                       // scratch: un birdie y 17 pares
+    { nombre:'', hJuego:null, golpes:Array(9).fill(5).concat(Array(9).fill(null)) },        // sin hándicap, 9 hoyos
+    { nombre:'Caro', hJuego:36, golpes:todos(6) } ] };                                      // recibe 2 por hoyo
+  const g = L.grupoDe(r);
+  ok('grupo: usted primero y despues los companeros, en orden', g.map(j => j.k).join() === 'yo,0,1,2' && g[0].nombre === 'Usted');
+  ok('grupo: sin nombre se llama por su lugar en el grupo', g[2].nombre === 'Jugador 3');
+  ok('grupo: usted, 18 bogeys recibiendo 1 por hoyo = 90 golpes, neto 72, 36 puntos', g[0].t.golpes === 90 && g[0].t.neto === 72 && g[0].t.puntos === 36);
+  ok('grupo: scratch con un birdie = 71 golpes, neto 71, 37 puntos', g[1].conHcp && g[1].t.golpes === 71 && g[1].t.neto === 71 && g[1].t.puntos === 37);
+  ok('grupo: sin handicap lleva solo golpes (45 en 9 hoyos)', !g[2].conHcp && g[2].hJuego === null && g[2].t.golpes === 45 && g[2].t.jugados === 9);
+  ok('grupo: handicap 36 recibe 2 por hoyo: 108 golpes, neto 72, 36 puntos', g[3].t.hoyos[0].recibe === 2 && g[3].t.golpes === 108 && g[3].t.neto === 72 && g[3].t.puntos === 36);
+  const pos = L.posicionesGrupo(r);
+  ok('posiciones: gana el de mas puntos', pos[0].nombre === 'Ana' && pos[0].puesto === 1);
+  ok('posiciones: a igual puntaje, mismo puesto', pos[1].puesto === 2 && pos[2].puesto === 2 && pos[1].nombre === 'Usted' && pos[2].nombre === 'Caro');
+  ok('posiciones: quien no tiene handicap va al final y sin puesto', pos[3].nombre === 'Jugador 3' && pos[3].puesto === null && pos.length === 4);
+  const vacia = Object.assign({}, r, { golpes:todos(null), otros:[{ nombre:'Ana', hJuego:0, golpes:todos(null) }] });
+  ok('posiciones: sin hoyos cargados no hay posiciones', L.posicionesGrupo(vacia).length === 0);
+  ok('grupo: levantar la pelota da 0 puntos y no suma golpes', (() => { const t = L.resumenDe(r, ['x', 4].concat(Array(16).fill(null)), 0); return t.jugados === 2 && t.levantados === 1 && t.golpes === 4 && t.puntos === 2; })());
+  ok('grupo: datos rotos no rompen (golpes que no son lista, valores raros)', L.golpesLimpios('nada').every(x => x === null) && L.golpesLimpios([4, 'x', 'g', -0, undefined, '5']).slice(0, 6).join('|') === '4|x||0||' && L.grupoDe({ par:todos(4), hcp, hJuego:0, golpes:todos(null), otros:[null, 7, { nombre:'Z' }] }).length === 2);
+  ok('grupo: una ronda vieja, sin companeros, es un grupo de uno', L.grupoDe({ par:todos(4), hcp, hJuego:0, golpes:todos(4) }).length === 1);
+  const m = { par:todos(4), hcp, hJuego:10, golpes:todos(4), modalidad:'match', rival:{ nombre:'', hJuego:12 }, rivalGolpes:[5, 'g', 'p'].concat(Array(15).fill(null)), otros:[{ nombre:'Leo', hJuego:null, golpes:todos(null) }] };
+  const gm = L.grupoDe(m);
+  ok('grupo en match: el rival va segundo; los hoyos concedidos no suman golpes', gm.map(j => j.k).join() === 'yo,rival,0' && gm[1].rival && gm[1].nombre === 'Rival' && gm[1].t.golpes === 5 && gm[1].t.jugados === 1);
+  ok('grupo en match: los companeros no cambian el partido', L.textoMatch(L.resumenMatch(m)) === L.textoMatch(L.resumenMatch(Object.assign({}, m, { otros:[] }))));
+}
 console.log(fallas ? 'FALLAS: ' + fallas : 'TODO BIEN'); process.exit(fallas ? 1 : 0);
