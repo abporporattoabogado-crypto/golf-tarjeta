@@ -8,7 +8,7 @@ const ok = (nombre, cond, extra) => { if (!cond) fallas++; console.log((cond ? '
 const suma = a => a.reduce((x, y) => x + y, 0);
 
 /* Totales oficiales (par y yardas) de cada cancha, tee Blanco. */
-const totales = { 'villa-allende':[72,6053], 'valle-del-golf':[72,6061], 'ascochinga':[71,6148], 'la-cumbre':[70,5695], 'alta-gracia':[72,6527], 'potrerillo':[72,6055] };
+const totales = { 'villa-allende':[72,6053], 'valle-del-golf':[72,6061], 'ascochinga':[71,6148], 'la-cumbre':[70,5695], 'alta-gracia':[72,6527], 'potrerillo':[72,6055], 'las-delicias':[71,6514] };
 for (const c of L.CANCHAS_AAG) {
   const t = totales[c.id];
   ok('datos de ' + c.id, t && suma(c.par) === t[0] && suma(c.yardas) === t[1] && L.validarCancha(c).length === 0 &&
@@ -100,13 +100,14 @@ const TOT = { 'la-cumbre': { 'Azul': [3147, 2860], 'Rojo Caballeros': [2836, 240
   'valle-del-golf': { 'Azul': [3386, 3152], 'Negro': [3551, 3375], 'Dorado': [3787, 3543], 'Rojo Caballeros': [2642, 2530] },
   'villa-allende': { 'Azul': [3088, 3415], 'Negro': [3284, 3599], 'Amarillo': [2685, 2938], 'Rojo Caballeros': [2645, 2883] },
   'alta-gracia': { 'Negro': [3342, 3524], 'Amarillo': [3025, 3172], 'Rojo Caballeros': [2914, 2886] },
-  'potrerillo': { 'Azul': [3135, 3390], 'Negro': [3461, 3704], 'Amarillo': [2771, 2971], 'Rojo Caballeros': [2570, 2642] } };
+  'potrerillo': { 'Azul': [3135, 3390], 'Negro': [3461, 3704], 'Amarillo': [2771, 2971], 'Rojo Caballeros': [2570, 2642] },
+  'las-delicias': { 'Azul': [3395, 3393], 'Amarillo': [2990, 3037], 'Rojo Caballeros': [2870, 2855] } };
 let nTees = 0;
 for (const x of L.CANCHAS_AAG){
   const esp = TOT[x.id] || {};
   ok('tees de ' + x.id + ': ' + Object.keys(esp).join(', '), (x.otrosTees || []).length === Object.keys(esp).length && (x.otrosTees || []).every(o => { nTees++; const t = esp[o.tee]; return t && suma(o.yardas.slice(0, 9)) === t[0] && suma(o.yardas.slice(9)) === t[1] && o.slope >= 55 && o.slope <= 155 && o.v >= 2; }));
 }
-ok('son 18 tees ademas de los seis Blancos', nTees === 18);
+ok('son 21 tees ademas de los siete Blancos', nTees === 21 && L.CANCHAS_AAG.length === 7);
 const ag = L.CANCHAS_AAG.find(x => x.id === 'alta-gracia'), agr = ag.otrosTees.find(o => o.tee === 'Rojo Caballeros');
 ok('Alta Gracia, Rojo Caballeros: par propio 71, con el hoyo 9 de par 4', suma(agr.par) === 71 && agr.par[8] === 4 && ag.par[8] === 5 && agr.par.filter((p, i) => p !== ag.par[i]).length === 1);
 ok('ningun otro tee cambia el par de su cancha', L.CANCHAS_AAG.every(x => (x.otrosTees || []).every(o => !o.par || (x.id === 'alta-gracia' && o.tee === 'Rojo Caballeros'))));
@@ -145,5 +146,17 @@ ok('distancia: 150 yardas hacia el sur', cerca(L.yardasEntre([-31.3, -64.3], [-3
   const gm = L.grupoDe(m);
   ok('grupo en match: el rival va segundo; los hoyos concedidos no suman golpes', gm.map(j => j.k).join() === 'yo,rival,0' && gm[1].rival && gm[1].nombre === 'Rival' && gm[1].t.golpes === 5 && gm[1].t.jugados === 1);
   ok('grupo en match: los companeros no cambian el partido', L.textoMatch(L.resumenMatch(m)) === L.textoMatch(L.resumenMatch(Object.assign({}, m, { otros:[] }))));
+}
+
+/* Las Delicias: las yardas de cada tee suman lo que muestra la app de la AAG (ida, vuelta y total). */
+{
+  const ld = L.CANCHAS_AAG.find(x => x.id === 'las-delicias'), s = (a, d, h) => a.slice(d, h).reduce((x, y) => x + y, 0);
+  const tot = { Blanco:[3281, 3233, 6514], Azul:[3395, 3393, 6788], Amarillo:[2990, 3037, 6027], 'Rojo Caballeros':[2870, 2855, 5725] };
+  const tees = [{ tee:ld.tee, yardas:ld.yardas }].concat(ld.otrosTees);
+  ok('Las Delicias: par 35 + 36 = 71', s(ld.par, 0, 9) === 35 && s(ld.par, 9, 18) === 36);
+  ok('Las Delicias: cuatro tees, y las yardas de cada uno suman lo de la AAG', tees.length === 4 && tees.every(t => tot[t.tee] && s(t.yardas, 0, 9) === tot[t.tee][0] && s(t.yardas, 9, 18) === tot[t.tee][1] && s(t.yardas, 0, 18) === tot[t.tee][2]));
+  ok('Las Delicias: handicap de los hoyos, impares en la ida y pares en la vuelta, del 1 al 18 sin repetir', ld.hcp.slice(0, 9).every(x => x % 2 === 1) && ld.hcp.slice(9).every(x => x % 2 === 0) && ld.hcp.slice().sort((a, b) => a - b).join() === Array.from({ length:18 }, (_, i) => i + 1).join());
+  /* En el hoyo 9 la AAG da 353 yardas al Amarillo y 356 al Rojo Caballeros: se carga como figura. */
+  ok('Las Delicias: ningun tee es mas largo que el Azul en ningun hoyo; Blanco nunca mas corto que Amarillo', tees.every(t => t.yardas.every((y, i) => y <= ld.otrosTees[0].yardas[i])) && ld.yardas.every((y, i) => y >= ld.otrosTees[1].yardas[i]));
 }
 console.log(fallas ? 'FALLAS: ' + fallas : 'TODO BIEN'); process.exit(fallas ? 1 : 0);

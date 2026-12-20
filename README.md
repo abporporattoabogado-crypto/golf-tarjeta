@@ -8,7 +8,7 @@ App web para el celular que lleva la tarjeta de una ronda de golf: se cargan los
 
 ## Canchas precargadas
 
-Córdoba Golf Club (Villa Allende), Valle del Golf, Ascochinga (C. F. Aérea), La Cumbre Golf Club, Alta Gracia Golf Club y El Potrerillo de Larreta.
+Córdoba Golf Club (Villa Allende), Valle del Golf, Ascochinga (C. F. Aérea), La Cumbre Golf Club, Alta Gracia Golf Club, El Potrerillo de Larreta y Las Delicias.
 
 Par, hándicap de cada hoyo, yardas, slope y calificación corresponden al tee Blanco según la app Matriculados de la Asociación Argentina de Golf al 17/12/2026. Si un club cambia su tarjeta, se corrige desde la sección Canchas de la app.
 
@@ -50,6 +50,7 @@ Tees cargados además del Blanco, tomados de la app Matriculados de la AAG el 18
 - La Cumbre: Azul y Rojo Caballeros.
 - Alta Gracia: Negro, Amarillo y Rojo Caballeros. Desde el Rojo Caballeros el hoyo 9 es par 4 y la cancha es par 71.
 - El Potrerillo de Larreta: Negro, Azul, Amarillo y Rojo Caballeros.
+- Las Delicias (Circuito 01): Azul, Amarillo y Rojo Caballeros. Cargada el 20/12/2026.
 
 ## Info de la cancha
 

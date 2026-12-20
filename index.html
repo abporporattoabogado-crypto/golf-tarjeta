@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Justiz Golf</title>
-<meta name="claude:search" content="Tarjeta de juego de golf para el celular. Se elige una cancha, se anota el índice y se cargan los golpes hoyo por hoyo; la página calcula el hándicap de juego, el neto y los puntos Stableford. Trae seis canchas de Córdoba precargadas, guarda el historial de rondas y permite editar o agregar canchas. Sirve como scorecard o planilla de score.">
+<meta name="claude:search" content="Tarjeta de juego de golf para el celular. Se elige una cancha, se anota el índice y se cargan los golpes hoyo por hoyo; la página calcula el hándicap de juego, el neto y los puntos Stableford. Trae siete canchas de Córdoba precargadas, guarda el historial de rondas y permite editar o agregar canchas. Sirve como scorecard o planilla de score.">
 <meta name="theme-color" content="#f2f5f3" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#0b1310" media="(prefers-color-scheme: dark)">
 <link rel="manifest" href="manifest.webmanifest">
@@ -525,7 +525,16 @@ var CANCHAS_AAG = [
       { tee:'Azul', v:3, slope:124, calificacion:70.7, yardas:[424,430,154,530,180,389,119,505,404, 421,410,298,495,147,404,199,612,404] },
       { tee:'Negro', v:3, slope:130, calificacion:74.5, yardas:[437,483,168,587,213,416,141,566,450, 443,454,338,519,195,453,228,649,425] },
       { tee:'Amarillo', v:3, slope:121, calificacion:66.8, yardas:[371,399,144,494,156,313,74,455,365, 376,358,225,456,108,385,117,570,376] },
-      { tee:'Rojo Caballeros', v:3, slope:103, calificacion:64.6, yardas:[345,382,124,482,108,307,70,407,345, 347,321,205,429,99,295,111,530,305] } ] }
+      { tee:'Rojo Caballeros', v:3, slope:103, calificacion:64.6, yardas:[345,382,124,482,108,307,70,407,345, 347,321,205,429,99,295,111,530,305] } ] },
+  /* Las Delicias (Circuito 01). App Matriculados de la AAG, 20/12/2026. «v» marca desde qué versión de datos existe la cancha,
+     para sumarla una sola vez a los teléfonos que ya tenían la app. */
+  { id:'las-delicias', v:6, nombre:'Las Delicias', tee:'Blanco', slope:124, calificacion:71.5,
+    par:[4,4,3,4,4,3,5,4,4, 4,4,4,5,5,3,4,3,4], hcp:[17,15,7,3,1,9,11,13,5, 12,8,2,10,16,6,14,18,4],
+    yardas:[373,412,185,393,477,168,508,386,379, 417,360,403,538,471,171,326,150,397],
+    otrosTees:[
+      { tee:'Azul', v:6, slope:125, calificacion:73.0, yardas:[386,422,197,409,477,190,517,395,402, 417,385,430,550,471,202,340,158,440] },
+      { tee:'Amarillo', v:6, slope:122, calificacion:69.0, yardas:[340,372,169,364,453,162,477,300,353, 345,326,392,530,451,171,313,120,389] },
+      { tee:'Rojo Caballeros', v:6, slope:115, calificacion:67.5, yardas:[340,355,169,354,411,136,454,295,356, 345,320,350,490,435,142,306,120,347] } ] }
 ];
 /* Varios jugadores. La ronda es suya; los compañeros van en r.otros (nombre, hándicap de juego o null y golpes de los 18 hoyos)
    y, en match, el rival en r.rival y r.rivalGolpes. Con hándicap se les calcula neto y Stableford; sin hándicap, solo golpes. */
@@ -570,7 +579,7 @@ function cancha(id){ for (var i = 0; i < S.canchas.length; i++) if (S.canchas[i]
 function parTotal(c){ return suma(c.par, 0, 18); }
 /* Tees: el principal está en la cancha (tee, slope, calificacion, yardas) y los demás en otrosTees.
    El par y el hándicap de cada hoyo son de la cancha y valen para todos los tees. */
-var DATOS_V = 5;
+var DATOS_V = 6;
 /* Ficha de cada cancha: reglas locales, marcas y contacto, resumidos de la tarjeta impresa del club. Cada jugador la puede cambiar en «Canchas». */
 var INFO_CANCHAS = {
   'ascochinga': 'Reglas locales:\n- Fuera de límites: el límite es la cara interna de las estacas blancas, a nivel del suelo.\n- Áreas de penalización: estacas o líneas rojas o amarillas. Si están las dos, la estaca avisa y la línea marca el borde.\n- Hoyo 8: para el área roja a la derecha del green, cruzando el camino, hay además una zona de dropeo cerca del green, con estaca multicolor y «ZD» en el piso.\n- Terreno en reparación: líneas azules discontinuas.\n- Camino interno: hay alivio si la bola queda en el camino o le molesta para pararse o hacer el swing. Vale solo para el camino que cruza los hoyos 1, 2, 3, 4, 5, 8, 9, 12 y 13. La zanja de drenaje del camino de los hoyos 5-8 no da alivio.\n- Plantas jóvenes: solo las que tienen estaca azul. Ahí el alivio es obligatorio. Sin estaca azul no hay alivio, aunque tengan cazuela.\n- Penalidad por no cumplirlas: pérdida del hoyo en match play; dos golpes en juego por golpes.\n\nSeguridad:\n- No tire al green del hoyo 17 si hay jugadores en la salida del hoyo 15.\n\nMarcas de distancia al centro del green:\n- Negra: 250 yardas.\n- Azul: 200 yardas.\n- Blanca: 150 yardas.\n- Roja: 100 yardas.\n- Amarilla: 50 yardas.\n\nPosición de la bandera:\n- Roja: entrada del green.\n- Blanca: centro.\n- Azul: fondo.\n\nClub:\n- Ascochinga Golf Club. Ruta E 53 s/n, Ascochinga.\n- Teléfono 03525 492015. Celular 351 2542258.\n- golfascochinga@gmail.com\n\nFuente: tarjeta del club del 10/01/2026, resumida. Las reglas locales pueden cambiar: mire la tarjeta del día.',
@@ -639,7 +648,10 @@ function normalizar(){
   S.gps = S.gps === true;
   S.medidos = (Array.isArray(S.medidos) ? S.medidos : []).filter(function(m){ return m && typeof m === 'object' && m.yd > 0 && m.yd < 500; }).slice(0, 300).map(function(m){ return { f:String(m.f || '').slice(0, 10), c:String(m.c || '').slice(0, 40), h:Number(m.h) || 0, palo:String(m.palo || '').slice(0, 24), yd:Math.round(m.yd) }; });
   if (S.ronda && S.ronda.tiro && !(typeof S.ronda.tiro.lat === 'number' && typeof S.ronda.tiro.lon === 'number')) delete S.ronda.tiro;
-  if (!(S.datos >= DATOS_V)){ var desde = typeof S.datos === 'number' ? S.datos : 0; sumarTeesAAG(desde);
+  if (!(S.datos >= DATOS_V)){ var desde = typeof S.datos === 'number' ? S.datos : 0;
+    /* Canchas nuevas: se suman una vez. Las que usted borró no vuelven. */
+    CANCHAS_AAG.forEach(function(d){ if (d.v > desde && !canchaExacta(d.id)) S.canchas.push(copia(d)); });
+    sumarTeesAAG(desde);
     if (desde < 5) S.canchas.forEach(function(c){ if (!c.info && INFO_CANCHAS[c.id]) c.info = INFO_CANCHAS[c.id]; });
     if (desde < 5){ var lc = canchaExacta('la-cumbre'), nueva = null; CANCHAS_AAG.forEach(function(d){ if (d.id === 'la-cumbre') nueva = d.hcp; });
       if (lc && nueva && Array.isArray(lc.hcp) && lc.hcp.join() === HCP_LC_AAG.join()) lc.hcp = nueva.slice(); }
@@ -1101,7 +1113,7 @@ function vistaHistorial(){
 
 /* ---------- Vista: más ----------
    Manual de uso, copia de seguridad y versión. El manual nombra los botones tal como se ven en la app. */
-var APP_V = '17 · 20/12/2026';
+var APP_V = '18 · 20/12/2026';
 var MANUAL = [
   { t:'Empezar una ronda', pasos:['Toque «Ronda».', 'Elija la cancha. Si tiene varios tees, elija el «Tee de salida».', 'Escriba su índice (HI). La app lo recuerda para la próxima vez.', 'Elija el porcentaje del hándicap. Si no sabe cuál va, deje 100 %.', 'Elija la modalidad y toque «Empezar ronda».'],
     nota:'El número grande es su hándicap de juego para esa cancha y ese tee.' },
